@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="PauseMenu.uss" />
+    <ui:VisualElement name="root" class="pause-menu-root">
+        <ui:VisualElement name="container" class="pause-menu-container">
+            <ui:Label text="PAUSA" class="pause-menu-title" />
+            <ui:Button name="resumeButton" text="Continuar" class="pause-menu-button" />
+            <ui:Button name="quitButton" text="Salir" class="pause-menu-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,23 @@
+{
+    "asset": "8454409f0c8f9974f973e4e3684628de",
+    "fileName": "019ea991-d94e-77c9-a0a5-afe6a667019f.fbx",
+    "prompt": "Low-poly magical crystal projectile for a fantasy tower defense game. Bright blue crystal shard surrounded by simple golden metal supports. Clean geometric shapes, stylized mobile game art style. Very low polygon count, optimized for Unity prototype. Readable silhouette, no complex textures, no realistic materials. Single standalone asset centered at origin. Game-ready 3D model. Crystal should look powerful and magical while remaining simple and easy to recognize from a top-down camera.\r\n",
+    "negativePrompt": "",
+    "model": "model3d-tripo-p1",
+    "modelName": "Tripo P1",
+    "customSeed": -1,
+    "w3CTraceId": "",
+    "feedback": 0,
+    "refinementMode": "Generation",
+    "promptImageReferenceGuid": "b72f4a658ea660441b41dc67be46ebe4",
+    "modelReferenceGuid": "",
+    "multiviewFrontGuid": "",
+    "multiviewBackGuid": "",
+    "multiviewLeftGuid": "",
+    "multiviewRightGuid": "",
+    "multiviewTopGuid": "",
+    "multiviewBottomGuid": "",
+    "multiviewLeftFrontGuid": "",
+    "multiviewRightFrontGuid": "",
+    "faceLimit": -1
+}

@@ -1,0 +1,23 @@
+{
+  "asset": "1a8e74f327b31d042a825d11a61de256",
+  "fileName": "019ea983-aab0-70c5-9b97-cb30c7a6f2a6.fbx",
+  "prompt": "Cute stylized tower defense turret inspired by mobile strategy games. Low-poly art style. Wooden base, stone platform, glowing blue crystal cannon. Exaggerated proportions, colorful and charming. Clean silhouette, easy to identify from a top-down camera. Mobile-friendly polygon count. Prototype asset, game-ready for Unity.",
+  "negativePrompt": "",
+  "model": "model3d-tripo-p1",
+  "modelName": "Tripo P1",
+  "customSeed": -1,
+  "w3CTraceId": "",
+  "feedback": 1,
+  "refinementMode": "Generation",
+  "promptImageReferenceGuid": "6afc5a29c6a2f88409e4b8d1b03764ae",
+  "modelReferenceGuid": "",
+  "multiviewFrontGuid": "",
+  "multiviewBackGuid": "",
+  "multiviewLeftGuid": "",
+  "multiviewRightGuid": "",
+  "multiviewTopGuid": "",
+  "multiviewBottomGuid": "",
+  "multiviewLeftFrontGuid": "",
+  "multiviewRightFrontGuid": "",
+  "faceLimit": -1
+}
