@@ -32,6 +32,9 @@ namespace Scritps
         {
             if (towerMediator == null) return;
 
+            var gl = ServiceLocator.Get<IGameLoop>();
+            if (gl == null || !gl.SpendMoney(towerMediator.Cost)) return;
+
             _towerInstance = Instantiate(towerMediator, transform.position, Quaternion.identity);
             _pointerEvents.enabled = false;
         }

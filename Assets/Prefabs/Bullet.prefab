@@ -49,6 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c307542453e3bf64fa85f0926841dabd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Scritps.Bullet
+  engineType: 1
   speed: 50
   lifeTime: 20
 --- !u!33 &4612872436491304364

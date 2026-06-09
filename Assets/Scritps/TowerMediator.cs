@@ -6,9 +6,12 @@ namespace Scritps
 	public class TowerMediator : MonoBehaviour
 	{
 		[SerializeField] private Color selectedColor = Color.yellow;
+		[SerializeField] private float cost = 50f;
 		[SerializeField] private Bullet bulletPrefab;
 		[SerializeField] private float fireRange = 5f;
 		[SerializeField] private float fireRate = 1f;
+
+		public float Cost => cost;
 
 		private PointerInteractionEvents _pointerEvents;
 		private Renderer _renderer;
@@ -59,7 +62,7 @@ namespace Scritps
 			if (bulletPrefab == null) return;
 
 			Bullet bullet = Instantiate(bulletPrefab, transform.position + Vector3.up * 1.5f, Quaternion.identity);
-			bullet.Launch(this, target.transform.position);
+			bullet.Launch(this, target);
 		}
 
 		private EnemyMediator FindClosestEnemy()
@@ -81,10 +84,15 @@ namespace Scritps
 			return closest;
 		}
 
-		public void OnBulletHit(EnemyMediator enemy)
+		private void OnDrawGizmosSelected()
 		{
-			Debug.Log($"Tower {name} hit enemy {enemy.name}!");
-			// Here you could add damage logic: enemy.TakeDamage(damage);
+			Gizmos.color = Color.cyan;
+			Gizmos.DrawWireSphere(transform.position, fireRange);
+		}
+
+		public void OnBulletHit(EnemyMediator enemy, float damage)
+		{
+			enemy.TakeDamage(damage);
 		}
 
 		private void ToggleSelection()

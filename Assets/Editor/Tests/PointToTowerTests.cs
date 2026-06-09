@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEditor;
 using Scritps;
 using Object = UnityEngine.Object;
@@ -14,6 +15,7 @@ namespace Editor.Tests
         private Assembly _scriptsAssembly;
         private Type _towerMediatorType;
         private Type _pointerEventsType;
+        private FakeGameLoop _fakeGameLoop;
 
         [SetUp]
         public void Setup()
@@ -21,6 +23,14 @@ namespace Editor.Tests
             _scriptsAssembly = typeof(PointToTower).Assembly;
             _towerMediatorType = _scriptsAssembly.GetType("Scritps.TowerMediator");
             _pointerEventsType = _scriptsAssembly.GetType("Scritps.PointerInteractionEvents");
+            _fakeGameLoop = new FakeGameLoop();
+            ServiceLocator.ClearAll();
+        }
+
+        [TearDown]
+        public void Teardown()
+        {
+            ServiceLocator.ClearAll();
         }
 
         private (GameObject pointToTowerGO, GameObject towerPrefab, Component towerMediatorComponent)
@@ -60,6 +70,9 @@ namespace Editor.Tests
         [Test]
         public void NotifyTowerClicked_WithAssignedPrefab_InstantiatesTower()
         {
+            _fakeGameLoop.Money = 500f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
             var (pointToTowerGO, _, _) = CreatePointToTowerEnvironment(assignPrefab: true);
             var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
 
@@ -75,6 +88,9 @@ namespace Editor.Tests
         [Test]
         public void NotifyTowerClicked_WithAssignedPrefab_DisablesPointerEvents()
         {
+            _fakeGameLoop.Money = 500f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
             var (pointToTowerGO, _, _) = CreatePointToTowerEnvironment(assignPrefab: true);
             var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
             var ptrEvents = pointToTowerGO.GetComponent(_pointerEventsType) as Behaviour;
@@ -89,6 +105,9 @@ namespace Editor.Tests
         [Test]
         public void NotifyTowerClicked_WithAssignedPrefab_InstantiatesAtDefaultPosition()
         {
+            _fakeGameLoop.Money = 500f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
             var (pointToTowerGO, towerPrefab, _) = CreatePointToTowerEnvironment(assignPrefab: true);
             var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
 
@@ -140,6 +159,168 @@ namespace Editor.Tests
                 "towerMediator field must be an ObjectReference (MonoBehaviour) type");
 
             Object.DestroyImmediate(go);
+        }
+
+        [Test]
+        public void NotifyTowerClicked_WithSufficientMoney_InstantiatesTower()
+        {
+            // Arrange
+            _fakeGameLoop.Money = 200f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
+            var (pointToTowerGO, towerPrefab, towerMediatorComponent) = CreatePointToTowerEnvironment(assignPrefab: true);
+
+            // Set cost to 80 on tower prefab
+            var towerSo = new SerializedObject(towerMediatorComponent);
+            var costProp = towerSo.FindProperty("cost");
+            costProp.floatValue = 80f;
+            towerSo.ApplyModifiedProperties();
+
+            var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
+            int beforeCount = Object.FindObjectsByType(_towerMediatorType, FindObjectsSortMode.None).Length;
+
+            // Act
+            InvokeNotifyTowerClicked(pointToTower);
+
+            // Assert
+            int afterCount = Object.FindObjectsByType(_towerMediatorType, FindObjectsSortMode.None).Length;
+            Assert.AreEqual(beforeCount + 1, afterCount,
+                "Tower should be instantiated when there is sufficient money (200 >= 80)");
+            Assert.AreEqual(120f, _fakeGameLoop.Money, 0.001f,
+                "Money should decrease by cost (200 - 80 = 120) after building tower");
+        }
+
+        [Test]
+        public void NotifyTowerClicked_WithSufficientMoney_DisablesPointerEvents()
+        {
+            // Arrange
+            _fakeGameLoop.Money = 200f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
+            var (pointToTowerGO, _, towerMediatorComponent) = CreatePointToTowerEnvironment(assignPrefab: true);
+
+            var towerSo = new SerializedObject(towerMediatorComponent);
+            var costProp = towerSo.FindProperty("cost");
+            costProp.floatValue = 80f;
+            towerSo.ApplyModifiedProperties();
+
+            var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
+            var ptrEvents = pointToTowerGO.GetComponent(_pointerEventsType) as Behaviour;
+
+            // Act
+            InvokeNotifyTowerClicked(pointToTower);
+
+            // Assert
+            Assert.IsNotNull(ptrEvents);
+            Assert.IsFalse(ptrEvents.enabled,
+                "PointerInteractionEvents should be disabled after tower is placed with sufficient money");
+        }
+
+        [Test]
+        public void NotifyTowerClicked_WithInsufficientMoney_DoesNotInstantiate()
+        {
+            // Arrange
+            _fakeGameLoop.Money = 50f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
+            var (pointToTowerGO, towerPrefab, towerMediatorComponent) = CreatePointToTowerEnvironment(assignPrefab: true);
+
+            // Set cost to 100 — more than available money (50)
+            var towerSo = new SerializedObject(towerMediatorComponent);
+            var costProp = towerSo.FindProperty("cost");
+            costProp.floatValue = 100f;
+            towerSo.ApplyModifiedProperties();
+
+            var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
+            int beforeCount = Object.FindObjectsByType(_towerMediatorType, FindObjectsSortMode.None).Length;
+
+            // Act
+            InvokeNotifyTowerClicked(pointToTower);
+
+            // Assert
+            int afterCount = Object.FindObjectsByType(_towerMediatorType, FindObjectsSortMode.None).Length;
+            Assert.AreEqual(beforeCount, afterCount,
+                "Tower should NOT be instantiated when money (50) is less than cost (100)");
+            Assert.AreEqual(50f, _fakeGameLoop.Money, 0.001f,
+                "Money should remain unchanged when build fails due to insufficient funds");
+        }
+
+        [Test]
+        public void NotifyTowerClicked_WithInsufficientMoney_KeepsPointerEnabled()
+        {
+            // Arrange
+            _fakeGameLoop.Money = 50f;
+            ServiceLocator.Register<IGameLoop>(_fakeGameLoop);
+
+            var (pointToTowerGO, _, towerMediatorComponent) = CreatePointToTowerEnvironment(assignPrefab: true);
+
+            var towerSo = new SerializedObject(towerMediatorComponent);
+            var costProp = towerSo.FindProperty("cost");
+            costProp.floatValue = 100f;
+            towerSo.ApplyModifiedProperties();
+
+            var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
+            var ptrEvents = pointToTowerGO.GetComponent(_pointerEventsType) as Behaviour;
+
+            // Act
+            InvokeNotifyTowerClicked(pointToTower);
+
+            // Assert
+            Assert.IsNotNull(ptrEvents);
+            Assert.IsTrue(ptrEvents.enabled,
+                "PointerInteractionEvents should remain enabled when build fails due to insufficient money");
+        }
+
+        [Test]
+        public void NotifyTowerClicked_WithNoGameLoopRegistered_DoesNotInstantiate()
+        {
+            // Arrange — NOT registering any IGameLoop
+            var (pointToTowerGO, _, towerMediatorComponent) = CreatePointToTowerEnvironment(assignPrefab: true);
+
+            var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
+            int beforeCount = Object.FindObjectsByType(_towerMediatorType, FindObjectsSortMode.None).Length;
+
+            // Act
+            LogAssert.Expect(LogType.Error, "Service of type Scritps.IGameLoop is not registered.");
+            InvokeNotifyTowerClicked(pointToTower);
+
+            // Assert
+            int afterCount = Object.FindObjectsByType(_towerMediatorType, FindObjectsSortMode.None).Length;
+            Assert.AreEqual(beforeCount, afterCount,
+                "Tower should NOT be instantiated when no IGameLoop is registered");
+        }
+
+        [Test]
+        public void NotifyTowerClicked_WithNoGameLoopRegistered_KeepsPointerEnabled()
+        {
+            // Arrange — NOT registering any IGameLoop
+            var (pointToTowerGO, _, towerMediatorComponent) = CreatePointToTowerEnvironment(assignPrefab: true);
+
+            var pointToTower = pointToTowerGO.GetComponent<PointToTower>();
+            var ptrEvents = pointToTowerGO.GetComponent(_pointerEventsType) as Behaviour;
+
+            // Act
+            LogAssert.Expect(LogType.Error, "Service of type Scritps.IGameLoop is not registered.");
+            InvokeNotifyTowerClicked(pointToTower);
+
+            // Assert
+            Assert.IsNotNull(ptrEvents);
+            Assert.IsTrue(ptrEvents.enabled,
+                "PointerInteractionEvents should remain enabled when no IGameLoop is registered");
+        }
+
+        private class FakeGameLoop : IGameLoop
+        {
+            public float Money { get; set; }
+            public bool IsGameOver { get; set; }
+            public void AddMoney(float amount) => Money += amount;
+            public bool SpendMoney(float amount)
+            {
+                if (Money < amount) return false;
+                Money -= amount;
+                return true;
+            }
+            public void SetGameOver() => IsGameOver = true;
         }
     }
 }

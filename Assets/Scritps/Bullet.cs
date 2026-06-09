@@ -1,32 +1,35 @@
+using System;
 using UnityEngine;
 
 namespace Scritps
 {
     public class Bullet : MonoBehaviour
     {
+        public event Action Launched;
+        public event Action<EnemyMediator> Hit;
+        public event Action Destroyed;
+
+        [SerializeField] private BulletEngineType engineType;
         [SerializeField] private float speed = 10f;
         [SerializeField] private float lifeTime = 5f;
+        [SerializeField] private float damage = 1f;
 
         private TowerMediator _owner;
-        private Vector3 _direction;
+        private IBulletEngine _engine;
 
-        public void Launch(TowerMediator owner, Vector3 targetPosition)
+        public float Speed => speed;
+
+        public void Launch(TowerMediator owner, EnemyMediator target)
         {
             _owner = owner;
-            _direction = (targetPosition - transform.position).normalized;
-            
-            // Orient bullet towards target
-            if (_direction != Vector3.zero)
-            {
-                transform.forward = _direction;
-            }
-
+            _engine = BulletEngineFactory.Create(engineType, this, target);
             Destroy(gameObject, lifeTime);
+            Launched?.Invoke();
         }
 
         private void Update()
         {
-            transform.position += _direction * speed * Time.deltaTime;
+            _engine?.Update(this, Time.deltaTime);
         }
 
         private void OnTriggerEnter(Collider other)
@@ -34,12 +37,19 @@ namespace Scritps
             EnemyMediator enemy = other.GetComponent<EnemyMediator>();
             if (enemy != null)
             {
+                Hit?.Invoke(enemy);
+
                 if (_owner != null)
                 {
-                    _owner.OnBulletHit(enemy);
+                    _owner.OnBulletHit(enemy, damage);
                 }
                 Destroy(gameObject);
             }
+        }
+
+        private void OnDestroy()
+        {
+            Destroyed?.Invoke();
         }
     }
 }

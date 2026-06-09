@@ -128,7 +128,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Scritps.TowerMediator
   selectedColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   bulletPrefab: {fileID: 3373735216822461378, guid: 00061163e7818124c939d75406cac29f, type: 3}
-  fireRange: 500
+  fireRange: 30
   fireRate: 1
 --- !u!1001 &378704455216514401
 PrefabInstance:
