@@ -1,6 +1,8 @@
+using System;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEditor;
 using Scritps;
 using Object = UnityEngine.Object;
@@ -138,10 +140,149 @@ namespace Editor.Tests
                 "FakeGameLoop.IsGameOver should become true after Castillo takes lethal damage");
         }
 
+        // === ICastilloHealth Tests ===
+
+        [Test]
+        public void Implements_ICastilloHealth_Interface()
+        {
+            Assert.IsNotNull(_castilloAsComponent as ICastilloHealth,
+                "CastilloMediator should implement ICastilloHealth");
+        }
+
+        [Test]
+        public void ICastilloHealth_CurrentHealth_ReturnsCorrectValue()
+        {
+            var healthInterface = _castilloAsComponent as ICastilloHealth;
+            Assert.IsNotNull(healthInterface, "CastilloMediator should implement ICastilloHealth");
+
+            Assert.AreEqual(10f, healthInterface.CurrentHealth, 0.001f,
+                "ICastilloHealth.CurrentHealth should return 10 after Awake with maxHealth=10");
+        }
+
+        [Test]
+        public void ICastilloHealth_MaxHealth_ReturnsCorrectValue()
+        {
+            var healthInterface = _castilloAsComponent as ICastilloHealth;
+            Assert.IsNotNull(healthInterface, "CastilloMediator should implement ICastilloHealth");
+
+            Assert.AreEqual(10f, healthInterface.MaxHealth, 0.001f,
+                "ICastilloHealth.MaxHealth should return 10 after Awake with maxHealth=10");
+        }
+
+        [Test]
+        public void TakeDamage_FiresHealthChanged()
+        {
+            var healthInterface = _castilloAsComponent as ICastilloHealth;
+            Assert.IsNotNull(healthInterface);
+
+            float firedValue = 0f;
+            bool eventFired = false;
+            healthInterface.HealthChanged += (val) => { firedValue = val; eventFired = true; };
+
+            _takeDamageMethod.Invoke(_castilloAsComponent, new object[] { 3f });
+
+            Assert.IsTrue(eventFired, "HealthChanged should fire when TakeDamage is called");
+            Assert.AreEqual(7f, firedValue, 0.001f,
+                "HealthChanged should fire with new health value (10 - 3 = 7)");
+        }
+
+        [Test]
+        public void TakeDamage_Lethal_FiresHealthChangedWithZero()
+        {
+            var healthInterface = _castilloAsComponent as ICastilloHealth;
+            Assert.IsNotNull(healthInterface);
+
+            float firedValue = -1f;
+            bool eventFired = false;
+            healthInterface.HealthChanged += (val) => { firedValue = val; eventFired = true; };
+
+            _takeDamageMethod.Invoke(_castilloAsComponent, new object[] { 10f });
+
+            Assert.IsTrue(eventFired, "HealthChanged should fire on lethal damage");
+            Assert.AreEqual(0f, firedValue, 0.001f,
+                "HealthChanged should fire with 0 when health reaches zero");
+        }
+
+        [Test]
+        public void TakeDamage_ZeroDamage_DoesNotFireHealthChanged()
+        {
+            var healthInterface = _castilloAsComponent as ICastilloHealth;
+            Assert.IsNotNull(healthInterface);
+
+            bool eventFired = false;
+            healthInterface.HealthChanged += (val) => eventFired = true;
+
+            _takeDamageMethod.Invoke(_castilloAsComponent, new object[] { 0f });
+
+            Assert.IsFalse(eventFired,
+                "HealthChanged should NOT fire when damage is zero");
+        }
+
+        [Test]
+        public void Awake_RegistersICastilloHealthInServiceLocator()
+        {
+            var retrieved = ServiceLocator.Get<ICastilloHealth>();
+            Assert.IsNotNull(retrieved,
+                "ICastilloHealth should be registered in ServiceLocator after Awake");
+            Assert.AreSame(_castilloAsComponent, retrieved,
+                "ServiceLocator should return the same CastilloMediator instance");
+        }
+
+        [Test]
+        public void OnDestroy_UnregistersICastilloHealth()
+        {
+            // Confirm it's registered before destroy
+            Assert.IsNotNull(ServiceLocator.Get<ICastilloHealth>(),
+                "ICastilloHealth should be registered before OnDestroy");
+
+            // Call OnDestroy via reflection
+            var castilloType = typeof(EnemyMediator).Assembly.GetType("Scritps.CastilloMediator");
+            var onDestroyMethod = castilloType.GetMethod("OnDestroy",
+                BindingFlags.NonPublic | BindingFlags.Instance);
+            onDestroyMethod.Invoke(_castilloAsComponent, null);
+
+            // Verify it's unregistered
+            LogAssert.Expect(LogType.Error,
+                "Service of type Scritps.ICastilloHealth is not registered.");
+            var retrieved = ServiceLocator.Get<ICastilloHealth>();
+            Assert.IsNull(retrieved,
+                "ICastilloHealth should be null in ServiceLocator after OnDestroy");
+        }
+
+        [Test]
+        public void TakeDamage_AfterDeath_DoesNotFireHealthChanged()
+        {
+            var healthInterface = _castilloAsComponent as ICastilloHealth;
+            Assert.IsNotNull(healthInterface);
+
+            // First hit — lethal
+            _takeDamageMethod.Invoke(_castilloAsComponent, new object[] { 10f });
+
+            // Reset and try another hit
+            bool eventFired = false;
+            healthInterface.HealthChanged += (val) => eventFired = true;
+
+            _takeDamageMethod.Invoke(_castilloAsComponent, new object[] { 5f });
+
+            Assert.IsFalse(eventFired,
+                "HealthChanged should NOT fire after Castillo is already dead");
+        }
+
+        [Test]
+        public void TakeDamage_NeverGoesBelowZero()
+        {
+            _takeDamageMethod.Invoke(_castilloAsComponent, new object[] { 20f });
+
+            float currentHealth = (float)_currentHealthField.GetValue(_castilloAsComponent);
+            Assert.AreEqual(0f, currentHealth, 0.001f,
+                "Health should be clamped to 0, never go negative");
+        }
+
         private class FakeGameLoop : IGameLoop
         {
             public float Money { get; set; }
             public bool IsGameOver { get; set; }
+            public event Action<float> MoneyChanged;
             public void AddMoney(float amount) => Money += amount;
             public bool SpendMoney(float amount)
             {

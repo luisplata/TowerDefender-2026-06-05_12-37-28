@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Scritps
@@ -8,6 +9,7 @@ namespace Scritps
 
         public float Money { get; private set; }
         public bool IsGameOver { get; private set; }
+        public event Action<float> MoneyChanged;
 
         private void Awake()
         {
@@ -24,12 +26,14 @@ namespace Scritps
         {
             if (IsGameOver) return;
             Money += amount;
+            MoneyChanged?.Invoke(Money);
         }
 
         public bool SpendMoney(float amount)
         {
             if (IsGameOver || Money < amount) return false;
             Money -= amount;
+            MoneyChanged?.Invoke(Money);
             return true;
         }
 

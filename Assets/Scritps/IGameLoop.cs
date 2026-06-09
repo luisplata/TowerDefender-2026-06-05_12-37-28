@@ -1,3 +1,5 @@
+using System;
+
 namespace Scritps
 {
     public interface IGameLoop
@@ -7,5 +9,6 @@ namespace Scritps
         void AddMoney(float amount);
         bool SpendMoney(float amount);
         void SetGameOver();
+        event Action<float> MoneyChanged;
     }
 }

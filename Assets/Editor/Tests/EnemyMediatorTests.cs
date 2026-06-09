@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -100,6 +101,7 @@ namespace Editor.Tests
         {
             public float Money { get; set; }
             public bool IsGameOver { get; set; }
+            public event Action<float> MoneyChanged;
             public void AddMoney(float amount) => Money += amount;
             public bool SpendMoney(float amount)
             {

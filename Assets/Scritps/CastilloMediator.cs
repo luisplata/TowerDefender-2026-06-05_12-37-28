@@ -1,18 +1,27 @@
+using System;
 using UnityEngine;
 
 namespace Scritps
 {
-    public class CastilloMediator : MonoBehaviour
+    public class CastilloMediator : MonoBehaviour, ICastilloHealth
     {
         [SerializeField] private float maxHealth = 10f;
         [SerializeField] private float _currentHealth;
         private bool _isDead;
 
         public float CurrentHealth => _currentHealth;
+        public float MaxHealth => maxHealth;
+        public event Action<float> HealthChanged;
 
         private void Awake()
         {
             _currentHealth = maxHealth;
+            ServiceLocator.Register<ICastilloHealth>(this);
+        }
+
+        private void OnDestroy()
+        {
+            ServiceLocator.Clear<ICastilloHealth>();
         }
 
         private void OnTriggerEnter(Collider other)
@@ -37,7 +46,12 @@ namespace Scritps
             _currentHealth -= amount;
 
             if (_currentHealth <= 0f)
+            {
+                _currentHealth = 0f;
                 TriggerGameOver();
+            }
+
+            HealthChanged?.Invoke(_currentHealth);
         }
 
         private void TriggerGameOver()

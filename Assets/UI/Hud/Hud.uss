@@ -1,0 +1,17 @@
+.hud-container {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    background-color: rgba(0, 0, 0, 0.5);
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.hud-label {
+    font-size: 18px;
+    color: white;
+    -unity-font-style: bold;
+    margin-bottom: 4px;
+}
+
+

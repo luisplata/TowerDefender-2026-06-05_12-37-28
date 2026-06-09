@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -157,6 +158,62 @@ namespace Editor.Tests
             Assert.IsFalse(result, "SpendMoney should return false after game over");
             Assert.AreEqual(100f, _gameLoop.Money, 0.001f,
                 "Money should not change when SpendMoney is called after game over");
+        }
+
+        // === MoneyChanged Event Tests ===
+
+        [Test]
+        public void AddMoney_FiresMoneyChanged()
+        {
+            float firedValue = 0f;
+            bool eventFired = false;
+            _gameLoop.MoneyChanged += (val) => { firedValue = val; eventFired = true; };
+
+            _gameLoop.AddMoney(50f);
+
+            Assert.IsTrue(eventFired, "MoneyChanged should fire when AddMoney is called");
+            Assert.AreEqual(150f, firedValue, 0.001f,
+                "MoneyChanged should fire with new balance (100 + 50 = 150)");
+        }
+
+        [Test]
+        public void SpendMoney_FiresMoneyChanged()
+        {
+            float firedValue = 0f;
+            bool eventFired = false;
+            _gameLoop.MoneyChanged += (val) => { firedValue = val; eventFired = true; };
+
+            _gameLoop.SpendMoney(40f);
+
+            Assert.IsTrue(eventFired, "MoneyChanged should fire when SpendMoney succeeds");
+            Assert.AreEqual(60f, firedValue, 0.001f,
+                "MoneyChanged should fire with new balance (100 - 40 = 60)");
+        }
+
+        [Test]
+        public void SpendMoney_WithInsufficientFunds_DoesNotFireMoneyChanged()
+        {
+            bool eventFired = false;
+            _gameLoop.MoneyChanged += (val) => eventFired = true;
+
+            _gameLoop.SpendMoney(999f);
+
+            Assert.IsFalse(eventFired,
+                "MoneyChanged should NOT fire when SpendMoney fails due to insufficient funds");
+        }
+
+        [Test]
+        public void AddMoney_AfterGameOver_DoesNotFireMoneyChanged()
+        {
+            _gameLoop.SetGameOver();
+
+            bool eventFired = false;
+            _gameLoop.MoneyChanged += (val) => eventFired = true;
+
+            _gameLoop.AddMoney(50f);
+
+            Assert.IsFalse(eventFired,
+                "MoneyChanged should NOT fire when AddMoney is called after game over");
         }
     }
 }
