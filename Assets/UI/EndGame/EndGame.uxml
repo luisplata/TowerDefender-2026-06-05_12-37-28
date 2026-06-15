@@ -1,0 +1,13 @@
+<!--
+2026-06-15 AI-Tag
+This was created with the help of Assistant, a Unity Artificial Intelligence product.
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:Style src="EndGame.uss" />
+    <ui:VisualElement name="overlay" class="overlay hidden">
+        <ui:VisualElement class="panel">
+            <ui:Label name="ResultLabel" text="GAME OVER" class="result-label" />
+            <ui:Button name="MenuButton" text="Return to Menu" class="menu-button" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

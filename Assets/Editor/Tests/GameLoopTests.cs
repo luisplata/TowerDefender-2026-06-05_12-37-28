@@ -215,5 +215,31 @@ namespace Editor.Tests
             Assert.IsFalse(eventFired,
                 "MoneyChanged should NOT fire when AddMoney is called after game over");
         }
+
+        // === Wave Progress Tests ===
+
+        [Test]
+        public void UpdateWave_SetsCurrentAndTotalWaves()
+        {
+            _gameLoop.UpdateWave(2, 5);
+
+            Assert.AreEqual(2, _gameLoop.CurrentWave, "CurrentWave should be 2 after UpdateWave(2, 5)");
+            Assert.AreEqual(5, _gameLoop.TotalWaves, "TotalWaves should be 5 after UpdateWave(2, 5)");
+        }
+
+        [Test]
+        public void UpdateWave_FiresWaveChanged()
+        {
+            int firedCurrent = 0;
+            int firedTotal = 0;
+            bool eventFired = false;
+            _gameLoop.WaveChanged += (c, t) => { firedCurrent = c; firedTotal = t; eventFired = true; };
+
+            _gameLoop.UpdateWave(1, 10);
+
+            Assert.IsTrue(eventFired, "WaveChanged should fire when UpdateWave is called");
+            Assert.AreEqual(1, firedCurrent, "WaveChanged should fire with current wave 1");
+            Assert.AreEqual(10, firedTotal, "WaveChanged should fire with total waves 10");
+        }
     }
 }

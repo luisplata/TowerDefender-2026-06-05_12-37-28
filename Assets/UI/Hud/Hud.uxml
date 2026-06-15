@@ -1,7 +1,14 @@
+<!--
+2026-06-15 AI-Tag
+This was created with the help of Assistant, a Unity Artificial Intelligence product.
+-->
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Hud.uss" />
-    <ui:VisualElement name="hud-root" class="hud-container">
-        <ui:Label name="GoldLabel" class="hud-label" text="Gold: 100" />
-        <ui:Label name="HealthLabel" class="hud-label" text="Health: 10/10" />
+    <ui:VisualElement name="screen-container" class="screen-container" picking-mode="Ignore">
+        <ui:VisualElement name="hud-root" class="hud-container" picking-mode="Position">
+            <ui:Label name="GoldLabel" class="hud-label" text="Gold: 0" picking-mode="Ignore" />
+            <ui:Label name="HealthLabel" class="hud-label" text="Health: 0/0" picking-mode="Ignore" />
+            <ui:Label name="WaveLabel" class="hud-label" text="Wave: 0 / 0" picking-mode="Ignore" />
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

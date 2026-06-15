@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Unity.Cinemachine;
 using UnityEngine;
 
 namespace Scritps
@@ -8,6 +9,7 @@ namespace Scritps
     public class EnemyMediator : MonoBehaviour
     {
         public event Action<EnemyMediator> Died;
+        public event Action<EnemyMediator> RemovedFromGame;
 
         private PointToPath _pointToPath;
         [SerializeField] private float maxHealth = 3f;
@@ -17,7 +19,10 @@ namespace Scritps
         [SerializeField] private float arriveDistance = 0.1f;
         [SerializeField] private float damage = 1f;
         [SerializeField] private float reward = 10f;
+        [SerializeField] private SpriteRenderer spriteRenderer;
         private Rigidbody _rigidbody;
+
+        private CinemachineCamera _mainCamera;
 
         public float Damage => damage;
         public float Reward => reward;
@@ -33,6 +38,7 @@ namespace Scritps
             _rigidbody = GetComponent<Rigidbody>();
             _rigidbody.isKinematic = true;
             _rigidbody.useGravity = false;
+            _mainCamera = FindFirstObjectByType<CinemachineCamera>();
         }
 
         private void FixedUpdate()
@@ -48,17 +54,29 @@ namespace Scritps
             Vector3 targetPosition = ExtractPointToMove();
             Vector3 moveDirection = targetPosition - transform.position;
 
-            if (moveDirection.sqrMagnitude > 0.0001f)
-            {
-                Vector3 directionXZ = new Vector3(moveDirection.x, 0, moveDirection.z).normalized;
-                transform.rotation = Quaternion.LookRotation(directionXZ);
-            }
-
-            transform.position = Vector3.MoveTowards(transform.position, targetPosition, moveSpeed * Time.fixedDeltaTime);
+            transform.position =
+                Vector3.MoveTowards(transform.position, targetPosition, moveSpeed * Time.fixedDeltaTime);
 
             if (Vector3.Distance(transform.position, targetPosition) <= arriveDistance)
             {
                 _pointToPath = _pointToPath.NextPointToPath;
+            }
+
+            if (moveDirection.sqrMagnitude > 0.0001f)
+            {
+                if (_mainCamera == null) _mainCamera = FindFirstObjectByType<CinemachineCamera>();
+
+                if (_mainCamera != null)
+                {
+                    // Convert move direction to camera space to determine if moving right or left on screen
+                    Vector3 cameraRelativeDir = _mainCamera.transform.InverseTransformDirection(moveDirection);
+
+                    if (Mathf.Abs(cameraRelativeDir.x) > 0.01f)
+                    {
+                        // If moving left in camera space, flip the sprite (assuming default faces right)
+                        spriteRenderer.flipX = cameraRelativeDir.x < 0;
+                    }
+                }
             }
         }
 
@@ -83,6 +101,11 @@ namespace Scritps
         {
             yield return new WaitForSeconds(destroyDelay);
             Destroy(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            RemovedFromGame?.Invoke(this);
         }
     }
 }

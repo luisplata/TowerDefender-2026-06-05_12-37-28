@@ -1,0 +1,36 @@
+/*
+2026-06-15 AI-Tag
+This was created with the help of Assistant, a Unity Artificial Intelligence product.
+*/
+.screen-container {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+    background-color: rgb(30, 30, 30);
+}
+
+.title-label {
+    font-size: 64px;
+    -unity-font-style: bold;
+    color: white;
+    margin-bottom: 40px;
+}
+
+.start-button {
+    width: 300px;
+    height: 80px;
+    font-size: 32px;
+    background-color: rgb(0, 150, 255);
+    color: white;
+    border-radius: 10px;
+    border-width: 0;
+    -unity-font-style: bold;
+}
+
+.start-button:hover {
+    background-color: rgb(0, 180, 255);
+}
+
+.start-button:active {
+    background-color: rgb(0, 120, 200);
+}

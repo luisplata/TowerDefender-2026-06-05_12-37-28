@@ -180,7 +180,12 @@ namespace Editor.Tests
         {
             public float Money { get; set; }
             public bool IsGameOver { get; set; }
+            public bool IsVictory { get; set; }
+            public int CurrentWave { get; set; }
+            public int TotalWaves { get; set; }
             public event Action<float> MoneyChanged;
+            public event Action<int, int> WaveChanged;
+            public event Action<bool> GameOverChanged;
             public void AddMoney(float amount)
             {
                 if (IsGameOver) return;
@@ -193,6 +198,13 @@ namespace Editor.Tests
                 return true;
             }
             public void SetGameOver() => IsGameOver = true;
+            public void SetVictory() { IsGameOver = true; IsVictory = true; }
+            public void UpdateWave(int current, int total)
+            {
+                CurrentWave = current;
+                TotalWaves = total;
+                WaveChanged?.Invoke(current, total);
+            }
         }
     }
 }

@@ -2279,7 +2279,7 @@ GameObject:
   - component: {fileID: 1124140274}
   m_Layer: 0
   m_Name: CinemachineCamera
-  m_TagString: Untagged
+  m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -3276,6 +3276,25 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1e42dbdd40d2dee49aab6da54f5cde26, type: 3}
+--- !u!1 &1684551971 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2695255244209877408, guid: ae9cafe99aaa2a643af0446c73662b90, type: 3}
+  m_PrefabInstance: {fileID: 2846719496452161744}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1684551977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1684551971}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25d4672054d19764ab8eaf3c975d5c71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scritps.WaveManager
+  waveSequence: {fileID: 11400000, guid: 73fd557276b659a4aa3f7eb886855046, type: 2}
+  startPathPoint: {fileID: 718137718}
 --- !u!1001 &1739700301
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3853,6 +3872,74 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4eeb4570fa704ca39f810455bc523081, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PointToPath
+--- !u!1 &2092937799
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2092937802}
+  - component: {fileID: 2092937801}
+  - component: {fileID: 2092937800}
+  m_Layer: 0
+  m_Name: GameOverUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2092937800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2092937799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4b90cd69b38f8c49852607701384a31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Scritps.GameOverController
+--- !u!114 &2092937801
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2092937799}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 8be5e3c27992f374d9f22944cca3a805, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 3fdc41cf15cf6ee4c889c7fb4ea94c6c, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &2092937802
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2092937799}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2846719496452161744
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3925,10 +4012,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 772765800483161348, guid: ae9cafe99aaa2a643af0446c73662b90, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2695255244209877408, guid: ae9cafe99aaa2a643af0446c73662b90, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1684551977}
   m_SourcePrefab: {fileID: 100100000, guid: ae9cafe99aaa2a643af0446c73662b90, type: 3}
 --- !u!1001 &5418589051368864708
 PrefabInstance:
@@ -4045,3 +4136,4 @@ SceneRoots:
   - {fileID: 818508771}
   - {fileID: 376238968}
   - {fileID: 98039142}
+  - {fileID: 2092937802}
