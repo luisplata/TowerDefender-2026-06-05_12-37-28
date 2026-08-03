@@ -1,0 +1,17 @@
+{
+    "name": "TowerDefender.Infrastructure",
+    "rootNamespace": "TowerDefender.Infrastructure",
+    "references": [
+        "GUID:1b5c7a04a0b0fb04da15b36ef978a090",
+        "GUID:a28bb829ab2933a46ad26eefe7708d9f"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

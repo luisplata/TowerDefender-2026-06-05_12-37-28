@@ -1,0 +1,16 @@
+{
+    "name": "TowerDefender.Application",
+    "rootNamespace": "TowerDefender.Application",
+    "references": [
+        "GUID:1b5c7a04a0b0fb04da15b36ef978a090"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
