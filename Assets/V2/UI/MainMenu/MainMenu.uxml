@@ -1,0 +1,10 @@
+<!--
+2026-08-03 V2 MainMenu (UI Toolkit). Mirrors legacy Assets/UI/MainMenu structure.
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:Style src="MainMenu.uss" />
+    <ui:VisualElement name="screen-container" class="screen-container">
+        <ui:Label name="TitleLabel" text="Tower Defender" class="title-label" />
+        <ui:Button name="StartButton" text="Start Game" class="start-button" />
+    </ui:VisualElement>
+</ui:UXML>
