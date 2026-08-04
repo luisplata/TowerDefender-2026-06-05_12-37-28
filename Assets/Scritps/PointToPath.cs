@@ -7,5 +7,7 @@ namespace Scritps
         [SerializeField] private PointToPath nextPointToPath;
 
         public PointToPath NextPointToPath => nextPointToPath;
+
+        public void SetNext(PointToPath next) => nextPointToPath = next;
     }
 }

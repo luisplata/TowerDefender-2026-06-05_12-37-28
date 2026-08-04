@@ -105,3 +105,14 @@ InitTestScene*.unity*
 
 # Auto-generated scenes by play mode tests
 /[Aa]ssets/[Ii]nit[Tt]est[Ss]cene*.unity*
+
+# V2 code coverage reports (generated)
+/Assets/V2/Tests/Coverage/Report*
+/Assets/V2/Tests/Coverage/*.xml
+/Assets/V2/Tests/Coverage/*.html
+/Assets/V2/Tests/Coverage/History/
+/Assets/CodeCoverage/
+/CodeCoverage/
+/TestResults/
+coverage/
+coverage.json

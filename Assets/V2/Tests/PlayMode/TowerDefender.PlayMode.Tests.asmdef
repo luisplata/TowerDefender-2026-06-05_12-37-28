@@ -1,0 +1,22 @@
+{
+    "name": "TowerDefender.PlayMode.Tests",
+    "rootNamespace": "TowerDefender.Tests.PlayMode",
+    "references": [
+        "GUID:1b5c7a04a0b0fb04da15b36ef978a090",
+        "GUID:a28bb829ab2933a46ad26eefe7708d9f",
+        "GUID:62f631a3df27601448e0b4cf3b168a75",
+        "GUID:27619889b8ba8c24980f49ee34dbb44a",
+        "GUID:b0214a6008ed146ff8f122a6a9c2f6cc"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,15 @@
+/*
+2026-08-03 V2 Game scene UI skeleton.
+*/
+.screen-container {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+    background-color: rgb(30, 30, 30);
+}
+
+.game-label {
+    font-size: 48px;
+    -unity-font-style: bold;
+    color: white;
+}
