@@ -11,6 +11,12 @@ namespace Scritps
         [SerializeField] private float timeStepToSpawn;
         private bool _spawnEnemy = true;
 
+        /// <summary>
+        /// Sets the first path node for enemies spawned by this spawner.
+        /// Used by map generation to wire the procedurally generated path chain.
+        /// </summary>
+        public void SetFirstPathPoint(PointToPath firstPoint) => pointToPath = firstPoint;
+
         private void Start()
         {
             StartCoroutine(LoopToSpawn());

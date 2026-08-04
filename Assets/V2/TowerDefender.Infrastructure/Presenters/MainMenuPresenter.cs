@@ -1,5 +1,6 @@
 using System;
 using TowerDefender.Domain.UseCases;
+using VContainer;
 
 namespace TowerDefender.Infrastructure.Presenters
 {
@@ -13,6 +14,7 @@ namespace TowerDefender.Infrastructure.Presenters
         private readonly IMainMenuView _view;
         private readonly IStartGame _startGame;
 
+        [Inject]
         public MainMenuPresenter(IMainMenuView view, IStartGame startGame)
         {
             _view = view;

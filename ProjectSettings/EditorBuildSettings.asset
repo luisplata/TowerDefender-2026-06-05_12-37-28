@@ -9,8 +9,8 @@ EditorBuildSettings:
     path: Assets/V2/Scenes/MainMenu.unity
     guid: fa6ddc47f5e6abd4cb156d2a0c607fcf
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/V2/Scenes/Game.unity
+    guid: c183feeb04487bf4f9d8ff55fbf12384
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
