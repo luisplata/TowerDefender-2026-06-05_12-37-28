@@ -1,0 +1,9 @@
+<!--
+2026-08-03 V2 Game scene UI skeleton.
+-->
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="Game.uss" />
+    <ui:VisualElement name="screen-container" class="screen-container">
+        <ui:Label name="GameLabel" text="Game" class="game-label" />
+    </ui:VisualElement>
+</ui:UXML>
