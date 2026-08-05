@@ -2,6 +2,7 @@ using TowerDefender.Application;
 using TowerDefender.Application.UseCases;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Domain.UseCases;
+using TowerDefender.Infrastructure.Config;
 using TowerDefender.Infrastructure.GameLoop;
 using TowerDefender.Infrastructure.Presenters;
 using TowerDefender.Infrastructure.UnityAdapters;
@@ -16,6 +17,12 @@ namespace TowerDefender.Infrastructure.DI
     {
         private const string GameSceneName = "Game";
         private const string MainMenuSceneName = "MainMenu";
+
+        /// <summary>First V2 ScriptableObject (T1/D4) — Inspector-editable tower parameters.</summary>
+        [SerializeField] private TowerConfig towerConfig;
+
+        /// <summary>Tower2D prefab (D7) — instantiated by TowerPlacementService (slice 3).</summary>
+        [SerializeField] private GameObject tower2DPrefab;
 
         protected override void Awake()
         {
@@ -53,6 +60,11 @@ namespace TowerDefender.Infrastructure.DI
 
             // Settings — parametric survival timer (Q2: 60s default)
             ConfigureGameLoopSettings(builder);
+
+            // Tower configuration (T1/D4) — first V2 ScriptableObject. Registered
+            // as an instance so TowerMediator2D [Inject] TowerConfig resolves;
+            // overrideable by test subclasses with an in-memory SO.
+            ConfigureTowerConfig(builder);
 
             // Game loop core — concrete use-case registered under both ports AND
             // as itself (AsSelf): GameLoopService's ctor takes the concrete type
@@ -93,6 +105,17 @@ namespace TowerDefender.Infrastructure.DI
         protected virtual void ConfigureGameLoopSettings(IContainerBuilder builder)
         {
             builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = 60f });
+        }
+
+        /// <summary>
+        /// Registers the serialized TowerConfig asset (T1/D4). Override in a test
+        /// scope subclass to inject an in-memory TowerConfig (cost/range overrides).
+        /// Null-guarded: no registration when the asset is unassigned (latent
+        /// VContainerException guard — precedent game-loop PR 2).
+        /// </summary>
+        protected virtual void ConfigureTowerConfig(IContainerBuilder builder)
+        {
+            if (towerConfig != null) builder.RegisterInstance(towerConfig);
         }
     }
 }

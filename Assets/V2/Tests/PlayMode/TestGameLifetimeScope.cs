@@ -1,5 +1,6 @@
 using TowerDefender.Application;
 using TowerDefender.Domain.Ports;
+using TowerDefender.Infrastructure.Config;
 using TowerDefender.Infrastructure.DI;
 using VContainer;
 
@@ -15,6 +16,7 @@ namespace TowerDefender.Tests.PlayMode
     {
         public static ISceneNavigation NavigationOverride { get; set; }
         public static float? WinTimeSecondsOverride { get; set; }
+        public static TowerConfig TowerConfigOverride { get; set; }
 
         protected override void ConfigureSceneNavigation(IContainerBuilder builder)
         {
@@ -37,6 +39,18 @@ namespace TowerDefender.Tests.PlayMode
             else
             {
                 base.ConfigureGameLoopSettings(builder);
+            }
+        }
+
+        protected override void ConfigureTowerConfig(IContainerBuilder builder)
+        {
+            if (TowerConfigOverride != null)
+            {
+                builder.RegisterInstance(TowerConfigOverride);
+            }
+            else
+            {
+                base.ConfigureTowerConfig(builder);
             }
         }
     }

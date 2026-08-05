@@ -205,6 +205,8 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
+  towerConfig: {fileID: 11400000, guid: 73d0638b212ef7d4d8d083ffe8e0d1fe, type: 2}
+  tower2DPrefab: {fileID: 4846479089533192469, guid: 8eab615b1e7cbce45bf4540ff53cafbb, type: 3}
 --- !u!114 &557802831
 MonoBehaviour:
   m_ObjectHideFlags: 0
