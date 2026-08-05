@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using TowerDefender.Domain.Entities;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Domain.ValueObjects;
+using TowerDefender.Infrastructure.Legacy;
 using UnityEngine;
+using VContainer;
+using VContainer.Unity;
 
 namespace TowerDefender.Infrastructure.UnityAdapters
 {
@@ -10,8 +13,9 @@ namespace TowerDefender.Infrastructure.UnityAdapters
     /// Renders MapData as a flat 2D board: biome colors + baked dirt path are
     /// painted into one procedural Texture2D (point-filtered) shown by a single
     /// SpriteRenderer → 1 draw call. Castillo/Spawn/PathPoint are placed at
-    /// (WorldX, WorldZ, 0) — XZ→XY mapping — and the path chain is wired via
-    /// reflection into the legacy PointToPath/SpawnEnemies2D components.
+    /// (WorldX, WorldZ, 0) — XZ→XY mapping — and the path chain is wired typed
+    /// (PathNode2D / SpawnEnemies2D, PR 1c 3.4). Prefab instances are injected
+    /// via IObjectResolver so the 2D mediators receive IGameLoop (R7).
     /// </summary>
     public sealed class Unity2DMapRenderer : MonoBehaviour, IMapRenderer
     {
@@ -26,11 +30,15 @@ namespace TowerDefender.Infrastructure.UnityAdapters
         // defensively on each regeneration (see ClearPreviousGeneration).
         private static readonly string[] OrphanPrefabNames = { "Castillo2D", "Spawn2D", "PathPoint2D", "Enemy2D" };
 
+        [Inject] private IObjectResolver _resolver;
         private GameObject _castilloInstance;
         private GameObject _spawnInstance;
         private readonly List<GameObject> _pathPoints = new();
         private Texture2D _texture;
         private Sprite _sprite;
+
+        /// <summary>Runtime spawner instance (PR 1c 3.4, D6) — GameLoopService stops it on Won (R6).</summary>
+        public SpawnEnemies2D Spawner { get; set; }
 
         // Biome → color mapping
         private static readonly Dictionary<BiomeType, Color> BiomeColors = new()
@@ -109,6 +117,9 @@ namespace TowerDefender.Infrastructure.UnityAdapters
             {
                 instance = Instantiate(prefab, parent);
                 instance.name = prefab.name;
+                // R7 — inject IGameLoop into the mediator(s) on the freshly
+                // instantiated entity (safe: only used in death/spawn events).
+                _resolver?.InjectGameObject(instance);
             }
             if (instance != null)
             {
@@ -120,23 +131,19 @@ namespace TowerDefender.Infrastructure.UnityAdapters
         private void CreatePathChain(MapData data)
         {
             if (PathPointPrefab == null || PathContainer == null) return;
-            const string componentName = "PointToPath";
-            const string methodName = "SetNext";
-            object previous = null;
-            var methodCache = default(System.Reflection.MethodInfo);
-            PointToPathLike firstPoint = null;
+            PathNode2D previous = null;
+            PathNode2D firstPoint = null;
 
             foreach (var node in data.Path)
             {
                 var go = Instantiate(PathPointPrefab, PathContainer);
                 go.transform.position = WorldPositionFromNode(node);
                 go.name = "PathPoint";
-                var ptp = go.GetComponent(componentName);
+                var ptp = go.GetComponent<PathNode2D>();
                 if (ptp != null)
                 {
-                    if (firstPoint == null) firstPoint = new PointToPathLike { Component = ptp };
-                    if (methodCache == null) methodCache = ptp.GetType().GetMethod(methodName);
-                    if (previous != null && methodCache != null) methodCache.Invoke(previous, new[] { ptp });
+                    if (firstPoint == null) firstPoint = ptp;
+                    if (previous != null) previous.SetNext(ptp);
                     previous = ptp;
                 }
                 _pathPoints.Add(go);
@@ -144,18 +151,13 @@ namespace TowerDefender.Infrastructure.UnityAdapters
             WireSpawnerToPath(firstPoint);
         }
 
-        private sealed class PointToPathLike
+        private void WireSpawnerToPath(PathNode2D firstPoint)
         {
-            public object Component;
-        }
-
-        private void WireSpawnerToPath(PointToPathLike firstPoint)
-        {
-            if (firstPoint?.Component == null || _spawnInstance == null) return;
-            var spawner = _spawnInstance.GetComponent("SpawnEnemies2D");
+            if (firstPoint == null || _spawnInstance == null) return;
+            var spawner = _spawnInstance.GetComponent<SpawnEnemies2D>();
             if (spawner == null) return;
-            var method = spawner.GetType().GetMethod("SetFirstPathPoint");
-            method?.Invoke(spawner, new[] { firstPoint.Component });
+            Spawner = spawner;
+            spawner.SetFirstPathPoint(firstPoint);
         }
 
         private void ClearPreviousGeneration()
@@ -164,6 +166,7 @@ namespace TowerDefender.Infrastructure.UnityAdapters
             _pathPoints.Clear();
             if (_castilloInstance != null) { DestroyImmediate(_castilloInstance); _castilloInstance = null; }
             if (_spawnInstance != null) { DestroyImmediate(_spawnInstance); _spawnInstance = null; }
+            Spawner = null;
 
             // Defensive: destroy orphaned ROOT instances named like the entity
             // prefabs that a previous generation may have left in the scene
