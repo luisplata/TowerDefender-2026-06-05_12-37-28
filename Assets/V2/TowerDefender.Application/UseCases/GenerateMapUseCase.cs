@@ -1,3 +1,4 @@
+using TowerDefender.Domain.Entities;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Domain.UseCases;
 using TowerDefender.Domain.ValueObjects;
@@ -20,9 +21,17 @@ namespace TowerDefender.Application.UseCases
             _renderer = renderer;
         }
 
+        /// <summary>
+        /// The most recently generated MapData (P1). The renderer consumes the
+        /// data transiently; this reference keeps the path cells queryable at
+        /// runtime (IMapQuery/MapQuery serve from here).
+        /// </summary>
+        public MapData LastGenerated { get; private set; }
+
         public void Execute(MapConfig config)
         {
             var data = _generator.Generate(config);
+            LastGenerated = data;
             _renderer.Render(data);
         }
     }
