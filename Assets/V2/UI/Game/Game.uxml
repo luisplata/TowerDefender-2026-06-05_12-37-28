@@ -1,9 +1,10 @@
 <!--
 2026-08-03 V2 Game scene UI skeleton.
+2026-08-05 PR 1b: screen-container born hidden (R2 gating); GameEndPresenter reveals it on Running.
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:Style src="Game.uss" />
-    <ui:VisualElement name="screen-container" class="screen-container">
+    <ui:VisualElement name="screen-container" class="screen-container hidden">
         <ui:Label name="GameLabel" text="Game" class="game-label" />
     </ui:VisualElement>
 </ui:UXML>

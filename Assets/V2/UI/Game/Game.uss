@@ -1,11 +1,16 @@
 /*
 2026-08-03 V2 Game scene UI skeleton.
+2026-08-05 PR 1b: .hidden default for start gating (R2); GameEndPresenter toggles it.
 */
 .screen-container {
     flex-grow: 1;
     justify-content: center;
     align-items: center;
     background-color: rgb(30, 30, 30);
+}
+
+.hidden {
+    display: none;
 }
 
 .game-label {
