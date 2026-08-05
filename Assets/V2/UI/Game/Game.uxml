@@ -1,10 +1,15 @@
 <!--
 2026-08-03 V2 Game scene UI skeleton.
 2026-08-05 PR 1b: screen-container born hidden (R2 gating); GameEndPresenter reveals it on Running.
+2026-08-05 PR 2 (D4/U2): result-overlay — LATER sibling of screen-container so it paints on top (U1/U3).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:Style src="Game.uss" />
     <ui:VisualElement name="screen-container" class="screen-container hidden">
         <ui:Label name="GameLabel" text="Game" class="game-label" />
+    </ui:VisualElement>
+    <ui:VisualElement name="result-overlay" class="result-overlay hidden">
+        <ui:Label name="ResultLabel" text="" class="result-label" />
+        <ui:Button name="MenuButton" text="Main Menu" class="menu-button" />
     </ui:VisualElement>
 </ui:UXML>

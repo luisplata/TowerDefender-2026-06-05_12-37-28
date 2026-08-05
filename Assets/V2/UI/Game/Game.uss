@@ -1,6 +1,8 @@
 /*
 2026-08-03 V2 Game scene UI skeleton.
 2026-08-05 PR 1b: .hidden default for start gating (R2); GameEndPresenter toggles it.
+2026-08-05 PR 2 (U1/U2): result overlay — absolute full-panel, later sibling of
+screen-container so it renders on top of the dark game panel.
 */
 .screen-container {
     flex-grow: 1;
@@ -17,4 +19,43 @@
     font-size: 48px;
     -unity-font-style: bold;
     color: white;
+}
+
+.result-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+.result-label {
+    font-size: 96px;
+    -unity-font-style: bold;
+    color: white;
+    margin-bottom: 24px;
+}
+
+.result-overlay.victory .result-label {
+    color: rgb(255, 215, 0); /* gold — WIN */
+}
+
+.result-overlay.defeat .result-label {
+    color: rgb(220, 20, 60); /* crimson — LOSE */
+}
+
+.menu-button {
+    font-size: 32px;
+    padding: 12px 32px;
+    -unity-font-style: bold;
+    background-color: rgb(60, 60, 60);
+    color: white;
+}
+
+.menu-button:hover {
+    background-color: rgb(90, 90, 90);
 }
