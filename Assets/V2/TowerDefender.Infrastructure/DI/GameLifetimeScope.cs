@@ -35,8 +35,18 @@ namespace TowerDefender.Infrastructure.DI
             builder.RegisterComponentInHierarchy<Unity2DMapRenderer>();
             builder.Register<IMapRenderer>(c => c.Resolve<Unity2DMapRenderer>(), Lifetime.Scoped);
 
-            // Use-case — orchestrates generator + renderer
-            builder.Register<IGenerateMap, GenerateMapUseCase>(Lifetime.Scoped);
+            // Use-case — orchestrates generator + renderer. AsSelf (D2): MapQuery's
+            // ctor takes the concrete GenerateMapUseCase to read .LastGenerated (P1);
+            // VContainer .As() would replace self-registration, so the concrete type
+            // must be registered explicitly (same pattern as GameLoopUseCase below).
+            builder.Register<GenerateMapUseCase>(Lifetime.Scoped).AsSelf().As<IGenerateMap>();
+
+            // Map queries (P2) — pure Application IMapQuery served from the
+            // persisted map (GenerateMapUseCase.LastGenerated), scoped per scene.
+            builder.Register<IMapQuery, MapQuery>(Lifetime.Scoped);
+
+            // Placement rule (P3) — validates world points against the path map.
+            builder.Register<PlacementValidator>(Lifetime.Scoped);
 
             // Time — Unity adapter (R3/R5 single timeScale authority seam)
             builder.Register<ITimeService, UnityTimeService>(Lifetime.Singleton);
