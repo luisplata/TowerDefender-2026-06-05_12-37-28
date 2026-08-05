@@ -6,7 +6,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:Style src="Game.uss" />
     <ui:VisualElement name="screen-container" class="screen-container hidden">
-        <ui:Label name="GameLabel" text="Game" class="game-label" />
     </ui:VisualElement>
     <ui:VisualElement name="result-overlay" class="result-overlay hidden">
         <ui:Label name="ResultLabel" text="" class="result-label" />

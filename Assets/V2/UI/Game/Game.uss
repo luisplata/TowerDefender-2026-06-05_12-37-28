@@ -6,9 +6,8 @@ screen-container so it renders on top of the dark game panel.
 */
 .screen-container {
     flex-grow: 1;
-    justify-content: center;
-    align-items: center;
-    background-color: rgb(30, 30, 30);
+    /* Transparente — el juego se ve detrás. El skeleton original usaba un
+       fondo opaco rgb(30,30,30) que tapaba la cámara al activar el gating. */
 }
 
 .hidden {
