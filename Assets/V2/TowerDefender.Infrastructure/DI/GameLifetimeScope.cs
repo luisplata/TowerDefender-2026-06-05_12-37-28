@@ -1,8 +1,12 @@
+using TowerDefender.Application;
 using TowerDefender.Application.UseCases;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Domain.UseCases;
+using TowerDefender.Infrastructure.GameLoop;
+using TowerDefender.Infrastructure.Presenters;
 using TowerDefender.Infrastructure.UnityAdapters;
 using UnityEngine;
+using UnityEngine.UIElements;
 using VContainer;
 using VContainer.Unity;
 
@@ -31,8 +35,25 @@ namespace TowerDefender.Infrastructure.DI
             // Use-case — orchestrates generator + renderer
             builder.Register<IGenerateMap, GenerateMapUseCase>(Lifetime.Scoped);
 
-            // Entry point — triggers map generation on Start()
-            builder.RegisterEntryPoint<MapGenerationStarter>();
+            // Time — Unity adapter (R3/R5 single timeScale authority seam)
+            builder.Register<ITimeService, UnityTimeService>(Lifetime.Singleton);
+
+            // Settings — parametric survival timer (Q2: 60s default)
+            builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = 60f });
+
+            // Game loop core — concrete use-case registered under both ports
+            builder.Register<GameLoopUseCase>(Lifetime.Scoped).As<IGameLoop, IGameState>();
+
+            // Entry points — Tick hook (GameLoopService) + boot orchestration
+            // (GameBootstrapper: mapgen → NotifyConfigurationComplete, R2)
+            builder.RegisterEntryPoint<GameLoopService>();
+            builder.RegisterEntryPoint<GameBootstrapper>();
+
+            // UI gating (R2) — presenter subscribes to IGameState and reveals
+            // the screen-container once the loop reaches Running.
+            builder.RegisterComponentInHierarchy<UIDocument>();
+            builder.Register<GameEndPresenter>(Lifetime.Scoped);
+            builder.RegisterBuildCallback(resolver => resolver.Resolve<GameEndPresenter>());
         }
     }
 }
