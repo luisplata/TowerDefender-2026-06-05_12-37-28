@@ -1,11 +1,20 @@
 using System;
+using TowerDefender.Domain.Ports;
 using UnityEngine;
+using VContainer;
 
-namespace Scritps
+namespace TowerDefender.Infrastructure.Legacy
 {
-    public class CastilloMediator2D : MonoBehaviour, ICastilloHealth
+    /// <summary>
+    /// 2D castle mediator, migrated to the V2 asmdef (PR 1c, D3/R7). Receives
+    /// IGameLoop via VContainer; on castle death it notifies the loop
+    /// (Running → Lost, R4). No global singletons and no direct mutation of the
+    /// global time scale (R5 — the loop is the single timeScale authority).
+    /// </summary>
+    public class CastilloMediator2D : MonoBehaviour
     {
         [SerializeField] private float maxHealth = 10f;
+        private IGameLoop _gameLoop;
         private float _currentHealth;
         private bool _isDead;
 
@@ -13,15 +22,12 @@ namespace Scritps
         public float MaxHealth => maxHealth;
         public event Action<float> HealthChanged;
 
+        [Inject]
+        public void Inject(IGameLoop gameLoop) => _gameLoop = gameLoop;
+
         private void Awake()
         {
             _currentHealth = maxHealth;
-            ServiceLocator.Register<ICastilloHealth>(this);
-        }
-
-        private void OnDestroy()
-        {
-            ServiceLocator.Clear<ICastilloHealth>();
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -32,7 +38,7 @@ namespace Scritps
             if (dmg > 0f) Destroy(other.gameObject);
         }
 
-        private void TakeDamage(float amount)
+        public void TakeDamage(float amount)
         {
             if (amount <= 0f || _isDead) return;
             _currentHealth -= amount;
@@ -41,8 +47,7 @@ namespace Scritps
                 _currentHealth = 0f;
                 _isDead = true;
                 Debug.Log("[CastilloMediator2D] Game Over");
-                Time.timeScale = 0f;
-                ServiceLocator.Get<IGameLoop>()?.SetGameOver();
+                _gameLoop?.NotifyCastleDestroyed(); // R4/R7 — death reaches the loop
             }
             HealthChanged?.Invoke(_currentHealth);
         }
