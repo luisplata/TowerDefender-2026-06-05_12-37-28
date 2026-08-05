@@ -42,10 +42,12 @@ namespace TowerDefender.Infrastructure.DI
             builder.Register<ITimeService, UnityTimeService>(Lifetime.Singleton);
 
             // Settings — parametric survival timer (Q2: 60s default)
-            builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = 60f });
+            ConfigureGameLoopSettings(builder);
 
-            // Game loop core — concrete use-case registered under both ports
-            builder.Register<GameLoopUseCase>(Lifetime.Scoped).As<IGameLoop, IGameState>();
+            // Game loop core — concrete use-case registered under both ports AND
+            // as itself (AsSelf): GameLoopService's ctor takes the concrete type
+            // to delegate Tick() (VContainer .As() replaces self-registration).
+            builder.Register<GameLoopUseCase>(Lifetime.Scoped).AsSelf().As<IGameLoop, IGameState>();
 
             // Scene navigation (U3) — overrideable by test subclasses (MainMenu pattern)
             ConfigureSceneNavigation(builder);
@@ -72,6 +74,15 @@ namespace TowerDefender.Infrastructure.DI
                 _ => new UnitySceneLoader(GameSceneName, MainMenuSceneName),
                 Lifetime.Singleton
             );
+        }
+
+        /// <summary>
+        /// Configures the survival timer (Q2: 60s default). Override in a test
+        /// scope subclass to shorten winTimeSeconds so a WIN is reachable in-test.
+        /// </summary>
+        protected virtual void ConfigureGameLoopSettings(IContainerBuilder builder)
+        {
+            builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = 60f });
         }
     }
 }

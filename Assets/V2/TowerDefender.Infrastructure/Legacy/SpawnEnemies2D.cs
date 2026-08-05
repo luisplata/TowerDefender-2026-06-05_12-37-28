@@ -21,6 +21,9 @@ namespace TowerDefender.Infrastructure.Legacy
         /// <summary>R6 — idempotent halt: no further enemies spawn after this call.</summary>
         public void Stop() => _spawnEnemy = false;
 
+        /// <summary>Observable spawn state (R6 E2E): false once Stop() has been called.</summary>
+        public bool IsSpawning => _spawnEnemy;
+
         private void Start()
         {
             StartCoroutine(LoopToSpawn());
