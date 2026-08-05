@@ -1,0 +1,73 @@
+using System;
+using TowerDefender.Domain.Ports;
+
+namespace TowerDefender.Application.UseCases
+{
+    /// <summary>
+    /// Pure game-loop core (R1/R3/R4/R5). Owns the state machine, the
+    /// survival timer and the money ledger; it is the only component that
+    /// writes ITimeService.TimeScale (single timeScale authority). No
+    /// UnityEngine dependency — fully testable EditMode with a fake clock.
+    /// </summary>
+    public sealed class GameLoopUseCase : IGameLoop, IGameState
+    {
+        private readonly ITimeService _timeService;
+        private readonly float _winTimeSeconds;
+        private float _elapsedSeconds;
+        private GameState _state = GameState.Loading;
+        private float _money;
+
+        public GameLoopUseCase(GameLoopSettings settings, ITimeService timeService)
+        {
+            _winTimeSeconds = settings.WinTimeSeconds;
+            _timeService = timeService;
+        }
+
+        // -- IGameState (read port) --
+
+        public GameState CurrentState => _state;
+
+        public float Money => _money;
+
+        public event Action<GameState> StateChanged;
+
+        public event Action<float> MoneyChanged;
+
+        // -- IGameLoop (write port) --
+
+        public void NotifyConfigurationComplete()
+        {
+            if (_state != GameState.Loading) return;
+            EnterState(GameState.Running);
+        }
+
+        public void NotifyCastleDestroyed()
+        {
+            if (_state != GameState.Running) return;
+            EnterState(GameState.Lost);
+        }
+
+        public void NotifyEnemyKilled(float reward)
+        {
+            _money += reward;
+            MoneyChanged?.Invoke(_money);
+        }
+
+        // -- loop driver (called by GameLoopService.Tick in PR 1b) --
+
+        public void Tick()
+        {
+            if (_state != GameState.Running) return;
+            _elapsedSeconds += _timeService.DeltaTime;
+            if (_elapsedSeconds >= _winTimeSeconds) EnterState(GameState.Won);
+        }
+
+        private void EnterState(GameState next)
+        {
+            _state = next;
+            // Single timeScale authority (R5): Running unpauses, terminal pauses.
+            _timeService.TimeScale = next == GameState.Running ? 1f : 0f;
+            StateChanged?.Invoke(_state);
+        }
+    }
+}
