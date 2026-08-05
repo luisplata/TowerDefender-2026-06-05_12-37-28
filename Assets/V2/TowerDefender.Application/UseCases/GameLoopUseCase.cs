@@ -12,15 +12,20 @@ namespace TowerDefender.Application.UseCases
     public sealed class GameLoopUseCase : IGameLoop, IGameState
     {
         private readonly ITimeService _timeService;
+        private readonly ISceneNavigation _sceneNavigation;
         private readonly float _winTimeSeconds;
         private float _elapsedSeconds;
         private GameState _state = GameState.Loading;
         private float _money;
 
-        public GameLoopUseCase(GameLoopSettings settings, ITimeService timeService)
+        public GameLoopUseCase(
+            GameLoopSettings settings,
+            ITimeService timeService,
+            ISceneNavigation sceneNavigation)
         {
             _winTimeSeconds = settings.WinTimeSeconds;
             _timeService = timeService;
+            _sceneNavigation = sceneNavigation;
         }
 
         // -- IGameState (read port) --
@@ -51,6 +56,12 @@ namespace TowerDefender.Application.UseCases
         {
             _money += reward;
             MoneyChanged?.Invoke(_money);
+        }
+
+        public void ExitToMenu() // U3 (4.1): restore speed, then navigate — loop stays the timeScale authority
+        {
+            _timeService.TimeScale = 1f; // R5 — only the loop restores the global speed
+            _sceneNavigation.GoToMainMenu();
         }
 
         // -- loop driver (called by GameLoopService.Tick in PR 1b) --

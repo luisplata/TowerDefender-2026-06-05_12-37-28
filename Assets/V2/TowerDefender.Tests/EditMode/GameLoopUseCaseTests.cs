@@ -16,13 +16,15 @@ namespace TowerDefender.Tests
     {
         private const float WinTime = 60f;
         private FakeTimeService _time;
+        private FakeSceneNavigation _navigation;
         private GameLoopUseCase _loop;
 
         [SetUp]
         public void SetUp()
         {
             _time = new FakeTimeService { DeltaTime = 0f };
-            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = WinTime }, _time);
+            _navigation = new FakeSceneNavigation();
+            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = WinTime }, _time, _navigation);
         }
 
         [Test]
@@ -115,6 +117,37 @@ namespace TowerDefender.Tests
             _loop.Tick();
 
             Assert.That(_loop.CurrentState, Is.EqualTo(GameState.Won));
+        }
+
+        [Test]
+        public void ExitToMenu_RestoresTimeScale_AndNavigatesToMainMenu() // U3 (4.4): WIN path
+        {
+            _loop.NotifyConfigurationComplete();
+            _time.DeltaTime = 1f;
+            for (var i = 0; i < 60; i++) _loop.Tick(); // Won → timeScale 0
+            Assert.That(_time.TimeScale, Is.EqualTo(0f), "terminal state must be paused before ExitToMenu (U3)");
+
+            _loop.ExitToMenu();
+
+            Assert.That(_time.TimeScale, Is.EqualTo(1f),
+                "ExitToMenu must restore normal speed through the loop's timeScale authority (R5/U3)");
+            Assert.That(_navigation.GoToMainMenuCalls, Is.EqualTo(1),
+                "ExitToMenu must navigate to the main menu exactly once (U3)");
+        }
+
+        [Test]
+        public void ExitToMenu_FromLost_AlsoRestoresAndNavigates() // U3 triangulation: LOST path
+        {
+            _loop.NotifyConfigurationComplete();
+            _time.DeltaTime = 1f;
+            for (var i = 0; i < 10; i++) _loop.Tick();
+            _loop.NotifyCastleDestroyed(); // Lost → timeScale 0
+            Assert.That(_loop.CurrentState, Is.EqualTo(GameState.Lost));
+
+            _loop.ExitToMenu();
+
+            Assert.That(_time.TimeScale, Is.EqualTo(1f), "ExitToMenu must restore speed from Lost too (U3)");
+            Assert.That(_navigation.GoToMainMenuCalls, Is.EqualTo(1), "ExitToMenu must navigate from Lost too (U3)");
         }
     }
 }

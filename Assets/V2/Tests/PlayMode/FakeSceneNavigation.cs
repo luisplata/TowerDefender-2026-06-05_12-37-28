@@ -10,7 +10,9 @@ namespace TowerDefender.Tests.PlayMode
     public sealed class FakeSceneNavigation : ISceneNavigation
     {
         public int StartGameCalls;
+        public int GoToMainMenuCalls;
 
         public void StartGame() => StartGameCalls++;
+        public void GoToMainMenu() => GoToMainMenuCalls++;
     }
 }

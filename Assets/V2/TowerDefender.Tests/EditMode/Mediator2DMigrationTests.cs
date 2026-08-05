@@ -317,6 +317,7 @@ namespace TowerDefender.Tests
                 NotifyEnemyKilledCalls++;
                 LastReward = reward;
             }
+            public void ExitToMenu() { }
         }
     }
 }

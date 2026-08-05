@@ -12,6 +12,7 @@ namespace TowerDefender.Tests
     public class GameBootstrapperTests
     {
         private FakeTimeService _time;
+        private FakeSceneNavigation _navigation;
         private GameLoopUseCase _loop;
         private RecordingMapGenerator _mapGen;
 
@@ -19,7 +20,8 @@ namespace TowerDefender.Tests
         public void SetUp()
         {
             _time = new FakeTimeService { DeltaTime = 0f };
-            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = 60f }, _time);
+            _navigation = new FakeSceneNavigation();
+            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = 60f }, _time, _navigation);
             _mapGen = new RecordingMapGenerator(_loop);
         }
 

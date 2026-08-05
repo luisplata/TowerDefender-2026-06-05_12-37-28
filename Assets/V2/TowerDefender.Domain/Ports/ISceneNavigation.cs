@@ -8,5 +8,6 @@ namespace TowerDefender.Domain.Ports
     public interface ISceneNavigation
     {
         void StartGame();
+        void GoToMainMenu(); // U3 — menu button (PR 2): ExitToMenu → GoToMainMenu
     }
 }

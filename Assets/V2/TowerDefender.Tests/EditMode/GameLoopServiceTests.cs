@@ -19,6 +19,7 @@ namespace TowerDefender.Tests
     {
         private const float WinTime = 2f;
         private FakeTimeService _time;
+        private FakeSceneNavigation _navigation;
         private GameLoopUseCase _loop;
         private GameObject _rendererGo;
         private Unity2DMapRenderer _renderer;
@@ -27,7 +28,8 @@ namespace TowerDefender.Tests
         public void SetUp()
         {
             _time = new FakeTimeService { DeltaTime = 1f };
-            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = WinTime }, _time);
+            _navigation = new FakeSceneNavigation();
+            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = WinTime }, _time, _navigation);
             _rendererGo = new GameObject("TestRenderer");
             _renderer = _rendererGo.AddComponent<Unity2DMapRenderer>();
         }

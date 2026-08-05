@@ -30,6 +30,8 @@ namespace TowerDefender.Tests
             {
                 StartGameCallCount++;
             }
+
+            public void GoToMainMenu() { }
         }
     }
 }

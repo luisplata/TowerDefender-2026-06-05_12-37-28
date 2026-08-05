@@ -13,6 +13,7 @@ namespace TowerDefender.Infrastructure.DI
     public class MainMenuLifetimeScope : LifetimeScope
     {
         private const string SampleSceneName = "Game";
+        private const string MainMenuSceneName = "MainMenu";
 
         protected override void Awake()
         {
@@ -47,7 +48,7 @@ namespace TowerDefender.Infrastructure.DI
         protected virtual void ConfigureSceneNavigation(IContainerBuilder builder)
         {
             builder.Register<ISceneNavigation>(
-                _ => new UnitySceneLoader(SampleSceneName),
+                _ => new UnitySceneLoader(SampleSceneName, MainMenuSceneName),
                 Lifetime.Singleton
             );
         }

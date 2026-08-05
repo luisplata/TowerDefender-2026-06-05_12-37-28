@@ -14,6 +14,9 @@ namespace TowerDefender.Infrastructure.DI
 {
     public class GameLifetimeScope : LifetimeScope
     {
+        private const string GameSceneName = "Game";
+        private const string MainMenuSceneName = "MainMenu";
+
         protected override void Awake()
         {
             // A previous Game Over (CastilloMediator2D) or a leftover TimeManager
@@ -44,6 +47,9 @@ namespace TowerDefender.Infrastructure.DI
             // Game loop core — concrete use-case registered under both ports
             builder.Register<GameLoopUseCase>(Lifetime.Scoped).As<IGameLoop, IGameState>();
 
+            // Scene navigation (U3) — overrideable by test subclasses (MainMenu pattern)
+            ConfigureSceneNavigation(builder);
+
             // Entry points — Tick hook (GameLoopService) + boot orchestration
             // (GameBootstrapper: mapgen → NotifyConfigurationComplete, R2)
             builder.RegisterEntryPoint<GameLoopService>();
@@ -54,6 +60,18 @@ namespace TowerDefender.Infrastructure.DI
             builder.RegisterComponentInHierarchy<UIDocument>();
             builder.Register<GameEndPresenter>(Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver => resolver.Resolve<GameEndPresenter>());
+        }
+
+        /// <summary>
+        /// Configures ISceneNavigation (U3). Override in a test scope subclass
+        /// to inject a fake instead of the real UnitySceneLoader (MainMenu pattern).
+        /// </summary>
+        protected virtual void ConfigureSceneNavigation(IContainerBuilder builder)
+        {
+            builder.Register<ISceneNavigation>(
+                _ => new UnitySceneLoader(GameSceneName, MainMenuSceneName),
+                Lifetime.Singleton
+            );
         }
     }
 }
