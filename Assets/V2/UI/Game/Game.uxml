@@ -2,6 +2,10 @@
 2026-08-03 V2 Game scene UI skeleton.
 2026-08-05 PR 1b: screen-container born hidden (R2 gating); GameEndPresenter reveals it on Running.
 2026-08-05 PR 2 (D4/U2): result-overlay — LATER sibling of screen-container so it paints on top (U1/U3).
+2026-08-05 PR 3 (P5/D8): screen-container is the placement click target —
+PlacementClickCatcher registers PointerDownEvent on it. NO PhysicsRaycaster:
+UI Toolkit native events + Mouse.current (100% New Input System). The overlay
+covers the container on terminal states, blocking placement visually (P6).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:Style src="Game.uss" />
