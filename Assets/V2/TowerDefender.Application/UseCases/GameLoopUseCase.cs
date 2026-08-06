@@ -15,6 +15,7 @@ namespace TowerDefender.Application.UseCases
         private readonly ISceneNavigation _sceneNavigation;
         private readonly float _winTimeSeconds;
         private float _elapsedSeconds;
+        private int _lastCeiling;
         private GameState _state = GameState.Loading;
         private float _money;
 
@@ -27,6 +28,9 @@ namespace TowerDefender.Application.UseCases
             _money = settings.StartMoney; // hotfix: parametric starting balance (default 50)
             _timeService = timeService;
             _sceneNavigation = sceneNavigation;
+            // D3: seed with the start ceiling (winTime) so the first whole-second
+            // decrement (60 → 59) is the first TimeChanged, never a spurious fire(60).
+            _lastCeiling = (int)Math.Ceiling(_winTimeSeconds);
         }
 
         // -- IGameState (read port) --
@@ -35,9 +39,15 @@ namespace TowerDefender.Application.UseCases
 
         public float Money => _money;
 
+        /// <summary>R3 (S1): exact remaining seconds, clamped ≥ 0 via System.Math (no Mathf — Domain is noEngineReferences).</summary>
+        public float RemainingTime => Math.Max(0f, _winTimeSeconds - _elapsedSeconds);
+
         public event Action<GameState> StateChanged;
 
         public event Action<float> MoneyChanged;
+
+        /// <summary>R3 (S1): carries the NEW whole-second ceiling, only on decrement (D2/D3).</summary>
+        public event Action<float> TimeChanged;
 
         // -- IGameLoop (write port) --
 
@@ -79,7 +89,15 @@ namespace TowerDefender.Application.UseCases
         {
             if (_state != GameState.Running) return;
             _elapsedSeconds += _timeService.DeltaTime;
-            if (_elapsedSeconds >= _winTimeSeconds) EnterState(GameState.Won);
+            // D3: the winning tick must NOT fire TimeChanged (no spurious fire(0)) —
+            // handle Won BEFORE the ceiling check and exit early.
+            if (_elapsedSeconds >= _winTimeSeconds) { EnterState(GameState.Won); return; }
+            int ceiling = (int)Math.Ceiling(RemainingTime);
+            if (ceiling != _lastCeiling) // D2: fire only on whole-second decrement, value = new ceiling
+            {
+                _lastCeiling = ceiling;
+                TimeChanged?.Invoke(ceiling);
+            }
         }
 
         private void EnterState(GameState next)

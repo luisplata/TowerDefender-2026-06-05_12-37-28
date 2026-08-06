@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TowerDefender.Application;
 using TowerDefender.Application.UseCases;
@@ -125,6 +127,143 @@ namespace TowerDefender.Tests
             _loop.Tick(); // only 1s of Running elapsed
 
             Assert.That(_loop.CurrentState, Is.EqualTo(GameState.Running));
+        }
+
+        // -- R3 (S1 hud): RemainingTime + TimeChanged (whole-second ceiling contract) --
+
+        [Test]
+        public void RemainingTime_AtStart_EqualsWinTime() // R3: elapsed 0 of 60 → 60
+        {
+            _loop.NotifyConfigurationComplete();
+
+            Assert.That(_loop.RemainingTime, Is.EqualTo(60f),
+                "before any time elapses, RemainingTime must equal winTimeSeconds");
+        }
+
+        [Test]
+        public void RemainingTime_WithPartialElapsed_ReturnsExactRemainder() // R3: 2.5 → 57.5 (no rounding)
+        {
+            _loop.NotifyConfigurationComplete();
+            _time.DeltaTime = 2.5f;
+            _loop.Tick();
+
+            Assert.That(_loop.RemainingTime, Is.EqualTo(57.5f),
+                "RemainingTime must be the exact float remainder (57.5), never rounded to an int");
+        }
+
+        [Test]
+        public void RemainingTime_WhenElapsedReachesWinTime_ClampsToZero() // R3: elapsed == N → 0
+        {
+            _loop.NotifyConfigurationComplete();
+            _time.DeltaTime = 1f;
+            for (var i = 0; i < 60; i++) _loop.Tick(); // elapsed exactly 60 → Won
+
+            Assert.That(_loop.RemainingTime, Is.EqualTo(0f),
+                "at the win boundary RemainingTime must be exactly 0");
+        }
+
+        [Test]
+        public void RemainingTime_WhenElapsedOvershootsWinTime_ClampsToZero() // R3: elapsed > N → 0 (never negative)
+        {
+            _loop.NotifyConfigurationComplete();
+            _time.DeltaTime = 65f; // single oversized tick overshoots the 60 s window
+            _loop.Tick();
+
+            Assert.That(_loop.RemainingTime, Is.EqualTo(0f),
+                "RemainingTime must clamp at 0 and never go negative (System.Math.Max)");
+        }
+
+        [Test]
+        public void TimeChanged_DoesNotFire_UntilWholeSecondCeilingDecrements() // R3: 59.6 partial → silent
+        {
+            _loop.NotifyConfigurationComplete();
+            var firedValues = new List<float>();
+            _loop.TimeChanged += v => firedValues.Add(v);
+
+            _time.DeltaTime = 0.4f;
+            _loop.Tick(); // RemainingTime 59.6 → Ceiling still 60
+
+            Assert.That(_loop.RemainingTime, Is.EqualTo(59.6f), "sanity: we are mid-second");
+            Assert.That(firedValues, Is.Empty,
+                "a partial-second tick (ceiling unchanged) must NOT fire TimeChanged");
+        }
+
+        [Test]
+        public void TimeChanged_FiresOnce_WhenWholeSecondCeilingDecrements() // R3: 59.0 → TimeChanged(59)
+        {
+            _loop.NotifyConfigurationComplete();
+            var firedValues = new List<float>();
+            _loop.TimeChanged += v => firedValues.Add(v);
+
+            _time.DeltaTime = 1f;
+            _loop.Tick(); // RemainingTime 59.0 → Ceiling 59 (decrement!)
+
+            Assert.That(firedValues, Is.EqualTo(new[] { 59f }),
+                "the first whole-second decrement must fire TimeChanged exactly once with the new ceiling (59)");
+        }
+
+        [Test]
+        public void TimeChanged_FiresOncePerWholeSecond_AcrossSeveralSeconds() // R3 triangulation: 60→59→58→57
+        {
+            _loop.NotifyConfigurationComplete();
+            var firedValues = new List<float>();
+            _loop.TimeChanged += v => firedValues.Add(v);
+
+            _time.DeltaTime = 1f;
+            for (var i = 0; i < 3; i++) _loop.Tick(); // RemainingTime 59, 58, 57
+
+            Assert.That(firedValues, Is.EqualTo(new[] { 59f, 58f, 57f }),
+                "exactly one TimeChanged per whole second, each carrying the new ceiling");
+        }
+
+        [Test]
+        public void TimeChanged_DoesNotFire_OnTheTickThatWins() // R3 + D3: winning tick is silent, no fire(0)
+        {
+            _loop.NotifyConfigurationComplete();
+            var firedValues = new List<float>();
+            _loop.TimeChanged += v => firedValues.Add(v);
+
+            _time.DeltaTime = 1f;
+            for (var i = 0; i < 59; i++) _loop.Tick(); // fires 59..1 (one per whole second)
+            Assert.That(firedValues, Has.Count.EqualTo(59), "sanity: seconds 60..2 elapsed → 59 events");
+            Assert.That(firedValues[0], Is.EqualTo(59f), "sanity: first event is ceiling 59");
+            Assert.That(firedValues[^1], Is.EqualTo(1f), "sanity: last event before the win is ceiling 1");
+
+            _loop.Tick(); // 60th tick → RemainingTime 0 → Won WITHOUT firing
+
+            Assert.That(_loop.CurrentState, Is.EqualTo(GameState.Won));
+            Assert.That(firedValues, Has.Count.EqualTo(59),
+                "the tick that transitions to Won must not fire TimeChanged");
+            Assert.That(firedValues, Has.No.Member(0f),
+                "TimeChanged(0) must never fire — the win tick is handled before the ceiling check (D3)");
+        }
+
+        [TestCase(GameState.Won)]
+        [TestCase(GameState.Lost)]
+        public void TimeChanged_Freeze_InTerminalState(GameState terminal) // R3: freeze after Won/Lost
+        {
+            _loop.NotifyConfigurationComplete();
+            var firedValues = new List<float>();
+            _loop.TimeChanged += v => firedValues.Add(v);
+
+            _time.DeltaTime = 1f;
+            if (terminal == GameState.Won)
+            {
+                for (var i = 0; i < 60; i++) _loop.Tick(); // Won at elapsed 60
+            }
+            else
+            {
+                for (var i = 0; i < 10; i++) _loop.Tick(); // 10 s elapse
+                _loop.NotifyCastleDestroyed();             // Lost
+            }
+            Assert.That(_loop.CurrentState, Is.EqualTo(terminal));
+            var countAtTerminal = firedValues.Count;
+
+            _time.DeltaTime = 5f;
+            _loop.Tick(); // further ticks must neither advance nor fire
+
+            Assert.That(firedValues.Count, Is.EqualTo(countAtTerminal),
+                $"after {terminal} the timer is frozen: no further TimeChanged events");
         }
 
         [Test]

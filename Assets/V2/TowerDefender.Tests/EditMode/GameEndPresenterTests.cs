@@ -143,8 +143,10 @@ namespace TowerDefender.Tests
         {
             public GameState CurrentState { get; set; }
             public float Money { get; set; }
+            public float RemainingTime { get; set; }
             public event Action<GameState> StateChanged;
             public event Action<float> MoneyChanged;
+            public event Action<float> TimeChanged;
             public void RaiseStateChanged(GameState state) { CurrentState = state; StateChanged?.Invoke(state); }
         }
 

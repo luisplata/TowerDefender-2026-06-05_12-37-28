@@ -11,7 +11,15 @@ namespace TowerDefender.Domain.Ports
     {
         GameState CurrentState { get; }
         float Money { get; }
+        /// <summary>Seconds left in the survival window (winTime − elapsed, clamped ≥ 0). Exact float — no rounding.</summary>
+        float RemainingTime { get; }
         event Action<GameState> StateChanged;
         event Action<float> MoneyChanged;
+        /// <summary>
+        /// Fired from Tick only when the whole-second Ceiling(RemainingTime)
+        /// decrements (D2). Value = the NEW ceiling. Never fires on partial
+        /// ticks or after Won/Lost (D3).
+        /// </summary>
+        event Action<float> TimeChanged;
     }
 }
