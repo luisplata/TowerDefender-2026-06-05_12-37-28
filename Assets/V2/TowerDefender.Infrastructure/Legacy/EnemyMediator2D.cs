@@ -21,11 +21,17 @@ namespace TowerDefender.Infrastructure.Legacy
         [SerializeField] private float arriveDistance = 0.1f;
         [SerializeField] private float damage = 1f;
         [SerializeField] private float reward = 10f;
-        private float _currentHealth;
+        // Field initializer (not just Awake): Awake is play-mode only, and T3
+        // EditMode tests (Bullet2DTests) must read deterministic health. Awake
+        // still overwrites with the serialized maxHealth at play time.
+        private float _currentHealth = 3f;
         private Rigidbody2D _rigidbody;
 
         public float Damage => damage;
         public float Reward => reward;
+
+        /// <summary>Remaining health — read-only observable seam (T3: bullet damage assertions).</summary>
+        public float CurrentHealth => _currentHealth;
 
         [Inject]
         public void Inject(IGameLoop gameLoop) => _gameLoop = gameLoop;
@@ -60,8 +66,25 @@ namespace TowerDefender.Infrastructure.Legacy
             {
                 Died?.Invoke(this);
                 _gameLoop?.NotifyEnemyKilled(reward); // R7 — money reaches the loop
-                Destroy(gameObject);
+                DestroySelf();
             }
+        }
+
+        /// <summary>
+        /// Deferred Destroy in play mode (standard lifecycle); immediate in
+        /// edit mode — Destroy() errors outside play mode, and EditMode tests
+        /// (T3 kill chain) assert destruction synchronously.
+        /// </summary>
+        private void DestroySelf()
+        {
+#if UNITY_EDITOR
+            if (!UnityEngine.Application.isPlaying)
+            {
+                DestroyImmediate(gameObject);
+                return;
+            }
+#endif
+            Destroy(gameObject);
         }
     }
 }

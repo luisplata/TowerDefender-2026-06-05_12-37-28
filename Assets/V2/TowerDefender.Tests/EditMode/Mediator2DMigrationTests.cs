@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Infrastructure.Legacy;
 using UnityEngine;
-using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace TowerDefender.Tests
@@ -113,8 +111,7 @@ namespace TowerDefender.Tests
             var fakeLoop = new FakeGameLoop();
             enemy.Inject(fakeLoop);
 
-            LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
-            enemy.TakeDamage(3f); // maxHealth = 3 → lethal
+            enemy.TakeDamage(3f); // maxHealth = 3 → lethal (DestroySelf: immediate in edit mode, no log)
 
             Assert.That(fakeLoop.NotifyEnemyKilledCalls, Is.EqualTo(1),
                 "Enemy death must call IGameLoop.NotifyEnemyKilled (R7)");
@@ -130,7 +127,6 @@ namespace TowerDefender.Tests
             enemy.Inject(fakeLoop);
             SetSerializedField(enemy, "reward", 25f);
 
-            LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
             enemy.TakeDamage(3f);
 
             Assert.That(fakeLoop.LastReward, Is.EqualTo(25f),
@@ -159,7 +155,6 @@ namespace TowerDefender.Tests
             bool died = false;
             enemy.Died += _ => died = true;
 
-            LogAssert.Expect(LogType.Error, new Regex("Destroy may not be called from edit mode"));
             enemy.TakeDamage(3f);
 
             Assert.That(died, Is.True, "Died event must fire on lethal damage");
