@@ -24,11 +24,24 @@ namespace TowerDefender.Infrastructure.Tower2D
         private EnemyMediator2D _currentTarget;
         private float _cooldownTimer;
 
+        /// <summary>
+        /// Bullet2D prefab spawned per shot (D6). Serialized in the Tower2D
+        /// prefab (editor wiring); settable seam for EditMode tests (T3).
+        /// </summary>
+        [SerializeField] private GameObject bulletPrefab;
+
         /// <summary>The closest enemy in Range (null when none). Observable seam for EditMode (T2).</summary>
         public EnemyMediator2D CurrentTarget => _currentTarget;
 
         /// <summary>Number of shots fired — observable seam for EditMode cooldown tests (T2).</summary>
         public int ShotsFired { get; private set; }
+
+        /// <summary>The Bullet2D prefab this tower fires — serialized in Tower2D.prefab; settable seam (T3).</summary>
+        public GameObject BulletPrefab
+        {
+            get => bulletPrefab;
+            set => bulletPrefab = value;
+        }
 
         [Inject]
         public void Inject(IGameState gameState, ITimeService timeService, TowerConfig config)
@@ -55,7 +68,7 @@ namespace TowerDefender.Infrastructure.Tower2D
             if (_cooldownTimer >= 1f / settings.FireRate)
             {
                 _cooldownTimer = 0f;
-                Fire();
+                Fire(settings);
             }
         }
 
@@ -79,11 +92,17 @@ namespace TowerDefender.Infrastructure.Tower2D
             return closest;
         }
 
-        private void Fire()
+        private void Fire(TowerSettings settings)
         {
             if (_currentTarget == null) return; // T2: no enemy in range -> no shot
             ShotsFired++;
-            // PR 4: spawn Bullet2D homing at _currentTarget (D6).
+            if (bulletPrefab == null) return; // defensive: unassigned prefab (tests may leave it unset)
+
+            // PR 4, T3/D6: spawn the homing Bullet2D at the tower position and
+            // arm it with the re-read config values (damage/speed).
+            var bulletGo = Object.Instantiate(bulletPrefab, transform.position, Quaternion.identity);
+            var bullet = bulletGo.GetComponent<Bullet2D>();
+            bullet.Initialize(_currentTarget, settings.Damage, settings.ProjectileSpeed);
         }
     }
 }

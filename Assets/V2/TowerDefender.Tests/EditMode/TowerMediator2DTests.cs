@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using TowerDefender.Application;
+using TowerDefender.Application.UseCases;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Infrastructure.Config;
 using TowerDefender.Infrastructure.Legacy;
@@ -29,6 +31,7 @@ namespace TowerDefender.Tests
             // Fresh scene hygiene: other EditMode tests share the editor scene.
             DestroyAll<TowerMediator2D>();
             DestroyAll<EnemyMediator2D>();
+            DestroyAll<Bullet2D>(); // PR 4: bullets spawned by Fire() are NOT in _created and leak
         }
 
         [TearDown]
@@ -40,6 +43,7 @@ namespace TowerDefender.Tests
             _created.Clear();
             DestroyAll<TowerMediator2D>();
             DestroyAll<EnemyMediator2D>();
+            DestroyAll<Bullet2D>();
         }
 
         // === T2: acquisition ===
@@ -140,6 +144,63 @@ namespace TowerDefender.Tests
             Assert.That(tower.ShotsFired, Is.Zero, $"in {state} the tower must not fire");
         }
 
+        // === PR 4, T3: Fire() spawns the Bullet2D homing projectile (4.3) ===
+
+        [Test]
+        public void Tick_FireDue_SpawnsOneHomingBulletAtAcquiredTarget()
+        {
+            var tower = CreateTowerAt(Vector2.zero);
+            var (_, enemy) = CreateEnemyAt(new Vector2(1f, 0f));
+            tower.BulletPrefab = CreateBulletPrefab();
+
+            Tick(tower, 2f); // >= 1/FireRate -> Fire()
+
+            var bullets = FindSpawnedBullets();
+            Assert.That(bullets.Length, Is.EqualTo(1),
+                "exactly one bullet is spawned per shot (the prefab template is not a spawned bullet)");
+            Assert.That(bullets[0].Target, Is.SameAs(enemy),
+                "the spawned bullet homes to the acquired target");
+            Assert.That(bullets[0].Damage, Is.EqualTo(_config.Damage),
+                "the spawned bullet carries the config damage");
+        }
+
+        [Test]
+        public void Tick_FireDue_NoBulletPrefabAssigned_FiresButSpawnsNothing()
+        {
+            var tower = CreateTowerAt(Vector2.zero);
+            CreateEnemyAt(new Vector2(1f, 0f)); // bulletPrefab intentionally unassigned
+
+            Tick(tower, 2f); // Fire() without a prefab
+
+            Assert.That(tower.ShotsFired, Is.EqualTo(1), "the cooldown must still fire without a prefab");
+            var bullets = Object.FindObjectsByType<Bullet2D>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.That(bullets, Is.Empty, "no prefab -> no bullet spawned, no crash");
+        }
+
+        [Test]
+        public void Tick_FireDue_SpawnedBulletCompletesKillChainToMoney()
+        {
+            var config = ScriptableObject.CreateInstance<TowerConfig>();
+            config.Damage = 3f; // lethal for maxHealth 3
+            var tower = CreateTowerAt(Vector2.zero, config: config);
+            var loop = new GameLoopUseCase(
+                new GameLoopSettings { WinTimeSeconds = 60f },
+                new FakeTimeService(),
+                new FakeSceneNavigation());
+            loop.NotifyConfigurationComplete();
+            var (_, enemy) = CreateEnemyAt(new Vector2(1f, 0f), loop);
+            tower.BulletPrefab = CreateBulletPrefab();
+
+            Tick(tower, 2f); // Fire() -> bullet spawned at the tower position
+
+            var bullets = FindSpawnedBullets();
+            Assert.That(bullets.Length, Is.EqualTo(1));
+            bullets[0].Tick(1f); // speed 8 -> arrives -> TakeDamage(3) -> Died + NotifyEnemyKilled(10)
+
+            Assert.That(loop.Money, Is.EqualTo(10f),
+                "full kill chain: tower -> bullet -> enemy death -> +10 money");
+        }
+
         // === helpers ===
 
         private readonly FakeGameState _state = new() { CurrentState = GameState.Running };
@@ -152,19 +213,19 @@ namespace TowerDefender.Tests
             tower.Tick(dt);
         }
 
-        private TowerMediator2D CreateTowerAt(Vector2 position, GameState state = GameState.Running)
+        private TowerMediator2D CreateTowerAt(Vector2 position, GameState state = GameState.Running, TowerConfig config = null)
         {
             _state.CurrentState = state;
             var go = new GameObject("TestTower");
             go.transform.position = position;
             go.AddComponent<SpriteRenderer>();
             var tower = go.AddComponent<TowerMediator2D>();
-            tower.Inject(_state, new FakeTimeService(), _config);
+            tower.Inject(_state, new FakeTimeService(), config ?? _config);
             _created.Add(go);
             return tower;
         }
 
-        private (GameObject go, EnemyMediator2D enemy) CreateEnemyAt(Vector2 position)
+        private (GameObject go, EnemyMediator2D enemy) CreateEnemyAt(Vector2 position, IGameLoop loop = null)
         {
             var go = new GameObject("TestEnemy");
             go.transform.position = position;
@@ -172,8 +233,36 @@ namespace TowerDefender.Tests
             rb.bodyType = RigidbodyType2D.Kinematic;
             go.AddComponent<CircleCollider2D>();
             var enemy = go.AddComponent<EnemyMediator2D>();
+            if (loop != null) enemy.Inject(loop); // T3 kill chain: real IGameLoop for money
             _created.Add(go);
             return (go, enemy);
+        }
+
+        /// <summary>Stand-in Bullet2D prefab (plain GO with the component, like the real prefab).</summary>
+        private GameObject CreateBulletPrefab()
+        {
+            var go = new GameObject("TestBulletPrefab");
+            go.AddComponent<SpriteRenderer>();
+            go.AddComponent<Bullet2D>();
+            _created.Add(go);
+            return go;
+        }
+
+        /// <summary>
+        /// Bullets actually spawned by Fire() — the Object.Instantiate clones.
+        /// The scene stands in for the prefab ASSET (which in production lives
+        /// outside the scene), so its Bullet2D component must NOT be counted as
+        /// a live bullet: clones carry Unity's "(Clone)" name suffix (PR 3
+        /// CountTowerInstances precedent).
+        /// </summary>
+        private static Bullet2D[] FindSpawnedBullets()
+        {
+            var spawned = new List<Bullet2D>();
+            foreach (var bullet in Object.FindObjectsByType<Bullet2D>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (bullet.gameObject.name.EndsWith("(Clone)"))
+                    spawned.Add(bullet);
+            return spawned.ToArray();
         }
 
         private void CreateWallAt(Vector2 position)

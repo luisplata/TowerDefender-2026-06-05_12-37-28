@@ -104,3 +104,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b17a3b901453af647bcade04c68f0d4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: TowerDefender.Infrastructure::TowerDefender.Infrastructure.Tower2D.TowerMediator2D
+  bulletPrefab: {fileID: 5164118766061928676, guid: 617adf2dc63bf344f8b846794a5442b0, type: 3}
