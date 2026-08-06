@@ -2,6 +2,7 @@ using TowerDefender.Application;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Infrastructure.Config;
 using TowerDefender.Infrastructure.DI;
+using UnityEngine;
 using VContainer;
 
 namespace TowerDefender.Tests.PlayMode
@@ -17,6 +18,7 @@ namespace TowerDefender.Tests.PlayMode
         public static ISceneNavigation NavigationOverride { get; set; }
         public static float? WinTimeSecondsOverride { get; set; }
         public static TowerConfig TowerConfigOverride { get; set; }
+        public static GameObject Tower2DPrefabOverride { get; set; }
 
         protected override void ConfigureSceneNavigation(IContainerBuilder builder)
         {
@@ -53,5 +55,11 @@ namespace TowerDefender.Tests.PlayMode
                 base.ConfigureTowerConfig(builder);
             }
         }
+
+        // A test scope is AddComponent'd onto the scene scope, so its serialized
+        // fields are empty — the E2E supplies the real Tower2D prefab statically
+        // (read from the production scope before AddComponent).
+        protected override GameObject ResolveTowerPrefab() =>
+            Tower2DPrefabOverride != null ? Tower2DPrefabOverride : base.ResolveTowerPrefab();
     }
 }

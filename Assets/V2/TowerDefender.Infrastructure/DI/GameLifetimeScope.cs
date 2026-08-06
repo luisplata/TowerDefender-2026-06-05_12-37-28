@@ -76,7 +76,7 @@ namespace TowerDefender.Infrastructure.DI
             // (E2, slice 5) and instantiates the serialized Tower2D prefab.
             // IGameLoop + TowerConfig resolve from the container (both registered).
             builder.Register<TowerPlacementService>(Lifetime.Scoped)
-                .WithParameter("tower2DPrefab", tower2DPrefab);
+                .WithParameter("tower2DPrefab", ResolveTowerPrefab());
 
             // Placement input (P5/D8) — click-catcher on the screen-container.
             // The scene camera must be resolvable for ScreenToWorldPoint. Built
@@ -114,6 +114,14 @@ namespace TowerDefender.Infrastructure.DI
         }
 
         /// <summary>
+        /// The Tower2D prefab used by TowerPlacementService (D7). Override in a
+        /// test scope subclass to inject the prefab read from the production
+        /// scope — a test scope is AddComponent'd onto the scene scope, so its
+        /// serialized fields are empty and must be supplied by the test (E2).
+        /// </summary>
+        protected virtual GameObject ResolveTowerPrefab() => tower2DPrefab;
+
+        /// <summary>
         /// Configures the survival timer (Q2: 60s default). Override in a test
         /// scope subclass to shorten winTimeSeconds so a WIN is reachable in-test.
         /// </summary>
@@ -125,12 +133,25 @@ namespace TowerDefender.Infrastructure.DI
         /// <summary>
         /// Registers the serialized TowerConfig asset (T1/D4). Override in a test
         /// scope subclass to inject an in-memory TowerConfig (cost/range overrides).
-        /// Null-guarded: no registration when the asset is unassigned (latent
-        /// VContainerException guard — precedent game-loop PR 2).
+        /// The runtime chain (TowerPlacementService + TowerMediator2D) requires a
+        /// TowerConfig unconditionally, so an unassigned serialized field falls
+        /// back to the user-confirmed defaults instead of breaking the scope build
+        /// (E2E caught the latent VContainerException — precedent game-loop PR 2).
         /// </summary>
         protected virtual void ConfigureTowerConfig(IContainerBuilder builder)
         {
-            if (towerConfig != null) builder.RegisterInstance(towerConfig);
+            if (towerConfig != null)
+            {
+                builder.RegisterInstance(towerConfig);
+                return;
+            }
+            var defaults = ScriptableObject.CreateInstance<TowerConfig>();
+            defaults.Cost = 10f;
+            defaults.Range = 3f;
+            defaults.Damage = 1f;
+            defaults.FireRate = 1f;
+            defaults.ProjectileSpeed = 8f;
+            builder.RegisterInstance(defaults);
         }
     }
 }
