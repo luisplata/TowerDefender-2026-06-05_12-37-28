@@ -5,6 +5,7 @@ using TowerDefender.Domain.UseCases;
 using TowerDefender.Infrastructure.Config;
 using TowerDefender.Infrastructure.GameLoop;
 using TowerDefender.Infrastructure.Presenters;
+using TowerDefender.Infrastructure.Tower2D;
 using TowerDefender.Infrastructure.UnityAdapters;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -70,6 +71,20 @@ namespace TowerDefender.Infrastructure.DI
             // as itself (AsSelf): GameLoopService's ctor takes the concrete type
             // to delegate Tick() (VContainer .As() replaces self-registration).
             builder.Register<GameLoopUseCase>(Lifetime.Scoped).AsSelf().As<IGameLoop, IGameState>();
+
+            // Tower placement (P4/D7) — validates, snaps and instantiates the
+            // serialized Tower2D prefab. Placement is FREE in PR 3; PR 5 inserts
+            // TrySpendMoney between validation and instantiation (E2 seam).
+            builder.Register<TowerPlacementService>(Lifetime.Scoped)
+                .WithParameter("tower2DPrefab", tower2DPrefab);
+
+            // Placement input (P5/D8) — click-catcher on the screen-container.
+            // The scene camera must be resolvable for ScreenToWorldPoint. Built
+            // via callback (GameEndPresenter precedent); wires lazily once the
+            // UIDocument root exists (retried on StateChanged, first frame).
+            builder.RegisterComponentInHierarchy<Camera>();
+            builder.Register<PlacementClickCatcher>(Lifetime.Scoped);
+            builder.RegisterBuildCallback(resolver => resolver.Resolve<PlacementClickCatcher>());
 
             // Scene navigation (U3) — overrideable by test subclasses (MainMenu pattern)
             ConfigureSceneNavigation(builder);
