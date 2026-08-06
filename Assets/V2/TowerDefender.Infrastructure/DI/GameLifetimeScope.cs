@@ -99,6 +99,12 @@ namespace TowerDefender.Infrastructure.DI
             builder.RegisterComponentInHierarchy<UIDocument>();
             builder.Register<GameEndPresenter>(Lifetime.Scoped);
             builder.RegisterBuildCallback(resolver => resolver.Resolve<GameEndPresenter>());
+
+            // HUD (H4–H7, D4) — subscribes IGameState + the renderer's Castillo
+            // seam. ZERO new registrations: IGameState, Unity2DMapRenderer and
+            // UIDocument are all registered above (GameEndPresenter precedent).
+            builder.Register<HudPresenter>(Lifetime.Scoped);
+            builder.RegisterBuildCallback(resolver => resolver.Resolve<HudPresenter>());
         }
 
         /// <summary>
