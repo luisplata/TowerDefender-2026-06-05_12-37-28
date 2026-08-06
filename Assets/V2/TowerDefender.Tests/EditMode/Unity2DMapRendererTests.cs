@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TowerDefender.Domain.Entities;
 using TowerDefender.Domain.ValueObjects;
+using TowerDefender.Infrastructure.Legacy;
 using TowerDefender.Infrastructure.UnityAdapters;
 using UnityEngine;
 
@@ -266,6 +267,41 @@ namespace TowerDefender.Tests
                 if (parentedCastillo != null) Object.DestroyImmediate(parentedCastillo);
                 if (unrelated != null) Object.DestroyImmediate(unrelated);
             }
+        }
+
+        [Test]
+        public void Render_ExposesCastilloSeam_AsPlacedInstance()
+        {
+            // H10 — the prefab carries a real CastilloMediator2D, so the seam
+            // (mirror of Spawner) must reference the placed instance's mediator.
+            _castilloPrefab.AddComponent<CastilloMediator2D>();
+            var data = CreateMinimalMapData(0.45f);
+
+            _renderer.Render(data);
+
+            var placed = FindChildByName(_rendererGo.transform, "CastilloPrefab").GetComponent<CastilloMediator2D>();
+            Assert.That(_renderer.Castillo, Is.Not.Null,
+                "Castillo seam should be set after the castle is placed");
+            Assert.That(_renderer.Castillo, Is.EqualTo(placed),
+                "Castillo seam should reference the placed instance's mediator");
+        }
+
+        [Test]
+        public void Render_NullsCastilloSeam_WhenCastleNotPlaced()
+        {
+            // Triangulation (H10): after a generation whose castle is gone, the
+            // seam must be null (cleanup path), never a stale reference to a
+            // destroyed instance — and it must not throw.
+            _castilloPrefab.AddComponent<CastilloMediator2D>();
+            var data = CreateMinimalMapData(0.45f);
+            _renderer.Render(data);
+            Assert.That(_renderer.Castillo, Is.Not.Null, "precondition: castle placed exposes the seam");
+
+            _renderer.CastilloPrefab = null; // next generation has no castle
+            _renderer.Render(data);
+
+            Assert.That(_renderer.Castillo, Is.Null,
+                "Castillo seam must be null after cleanup when no castle is placed");
         }
 
         private static void AssertColor(Color actual, Color expected, string message)

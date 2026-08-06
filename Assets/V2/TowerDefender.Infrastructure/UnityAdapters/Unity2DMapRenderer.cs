@@ -40,6 +40,13 @@ namespace TowerDefender.Infrastructure.UnityAdapters
         /// <summary>Runtime spawner instance (PR 1c 3.4, D6) — GameLoopService stops it on Won (R6).</summary>
         public SpawnEnemies2D Spawner { get; set; }
 
+        /// <summary>
+        /// Runtime castle instance (HUD seam, H10) — mirror of <see cref="Spawner"/>.
+        /// Set after the castle is placed in Render(), nulled on ClearPreviousGeneration.
+        /// Null before the map renders or after the castle is gone — never throws.
+        /// </summary>
+        public CastilloMediator2D Castillo { get; set; }
+
         // Biome → color mapping
         private static readonly Dictionary<BiomeType, Color> BiomeColors = new()
         {
@@ -58,6 +65,7 @@ namespace TowerDefender.Infrastructure.UnityAdapters
             ClearPreviousGeneration();
             BuildTexture(data);
             PlaceOrMove(ref _castilloInstance, CastilloPrefab, data.CastlePosition, transform);
+            Castillo = _castilloInstance?.GetComponent<CastilloMediator2D>(); // H10 — seam after placement (D7)
             PlaceOrMove(ref _spawnInstance, SpawnPrefab, data.SpawnPosition, transform);
             CreatePathChain(data);
         }
@@ -167,6 +175,7 @@ namespace TowerDefender.Infrastructure.UnityAdapters
             if (_castilloInstance != null) { DestroyImmediate(_castilloInstance); _castilloInstance = null; }
             if (_spawnInstance != null) { DestroyImmediate(_spawnInstance); _spawnInstance = null; }
             Spawner = null;
+            Castillo = null;
 
             // Defensive: destroy orphaned ROOT instances named like the entity
             // prefabs that a previous generation may have left in the scene
