@@ -72,9 +72,9 @@ namespace TowerDefender.Infrastructure.DI
             // to delegate Tick() (VContainer .As() replaces self-registration).
             builder.Register<GameLoopUseCase>(Lifetime.Scoped).AsSelf().As<IGameLoop, IGameState>();
 
-            // Tower placement (P4/D7) — validates, snaps and instantiates the
-            // serialized Tower2D prefab. Placement is FREE in PR 3; PR 5 inserts
-            // TrySpendMoney between validation and instantiation (E2 seam).
+            // Tower placement (P4/D7) — validates, spends the TowerConfig cost
+            // (E2, slice 5) and instantiates the serialized Tower2D prefab.
+            // IGameLoop + TowerConfig resolve from the container (both registered).
             builder.Register<TowerPlacementService>(Lifetime.Scoped)
                 .WithParameter("tower2DPrefab", tower2DPrefab);
 

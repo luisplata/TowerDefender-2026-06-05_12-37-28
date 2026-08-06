@@ -3,6 +3,7 @@ using NUnit.Framework;
 using TowerDefender.Application;
 using TowerDefender.Domain.Ports;
 using TowerDefender.Domain.ValueObjects;
+using TowerDefender.Infrastructure.Config;
 using TowerDefender.Infrastructure.Presenters;
 using TowerDefender.Infrastructure.Tower2D;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace TowerDefender.Tests
     public class PlacementClickCatcherTests
     {
         private const float TerrainScale = 2f;
+        private const float TowerCost = 10f;
         private const int ScreenWidth = 100;
         private const int ScreenHeight = 100;
         private const float OrthoSize = 5f;
@@ -62,6 +64,9 @@ namespace TowerDefender.Tests
 
             var map = new FakeMapQuery();
             var validator = new PlacementValidator(map);
+            var gameLoop = new FakeGameLoop { Money = TowerCost }; // E2: clicks must be able to afford the tower
+            var towerConfig = ScriptableObject.CreateInstance<TowerConfig>();
+            towerConfig.Cost = TowerCost;
             var prefab = new GameObject("TestTowerPrefab");
             _created.Add(prefab);
 
@@ -69,7 +74,7 @@ namespace TowerDefender.Tests
             builder.Register<IGameState>(_ => _state, Lifetime.Singleton);
             builder.Register<IMapQuery>(_ => map, Lifetime.Singleton);
             builder.Register<PlacementValidator>(_ => validator, Lifetime.Singleton);
-            _service = new TowerPlacementService(_state, validator, map, builder.Build(), prefab);
+            _service = new TowerPlacementService(_state, validator, map, builder.Build(), prefab, gameLoop, towerConfig);
 
             _catcher = new PlacementClickCatcher(_state, _service, _camera, _uiDocument);
         }
@@ -143,6 +148,24 @@ namespace TowerDefender.Tests
             public float Money { get; set; }
             public event System.Action<GameState> StateChanged;
             public event System.Action<float> MoneyChanged;
+        }
+
+        /// <summary>Scripted IGameLoop with a deducting ledger (E2) so real clicks spend for real.</summary>
+        private sealed class FakeGameLoop : IGameLoop
+        {
+            public float Money { get; set; }
+
+            public void NotifyConfigurationComplete() { }
+            public void NotifyCastleDestroyed() { }
+            public void NotifyEnemyKilled(float reward) { }
+            public void ExitToMenu() { }
+
+            public bool TrySpendMoney(float cost)
+            {
+                if (cost < 0f || Money < cost) return false;
+                Money -= cost;
+                return true;
+            }
         }
 
         /// <summary>Scripted IMapQuery: cell (5,5) is the path; scale 2 (design D7).</summary>
