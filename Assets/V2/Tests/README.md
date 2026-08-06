@@ -19,16 +19,7 @@
 
 ## Fallos legacy conocidos (`[Ignore]`)
 
-Estos 4 tests en `Assets/Editor/Tests/HudControllerTests.cs` fallan porque UI Toolkit **no renderiza paneles** en EditMode. Los labels (`GoldLabel`, `HealthLabel`) quedan vacíos al consultarlos vía `rootVisualElement.Q<Label>()`.
-
-Se eliminarán cuando el **HUD legacy (`Assets/Scritps/HudController.cs`) sea reescrito** como parte de la migración V2.
-
-| Test | Causa | Cuándo se reactiva |
-|------|-------|--------------------|
-| `InitializesWithCurrentValues` | goldLabel/healthLabel.text vacío en EditMode | Reescribir HUD en V2 |
-| `OnHealthChanged_UpdatesHealthLabel` | healthLabel.text vacío en EditMode | Reescribir HUD en V2 |
-| `OnHealthChanged_ZeroHealth_UpdatesLabel` | healthLabel.text vacío en EditMode | Reescribir HUD en V2 |
-| `OnMoneyChanged_UpdatesGoldLabel` | goldLabel.text vacío en EditMode | Reescribir HUD en V2 |
+> ✅ Resueltos en **PR S3b (H8)**: los 4 tests `[Ignore]` de `Assets/Editor/Tests/HudControllerTests.cs` fueron eliminados, sustituidos por los `HudPresenterTests` V2 (EditMode, árbol manual). El HUD legacy runtime (`Assets/UI/Hud/HudController.cs`) permanece intacto.
 
 ## Arquitectura de tests V2
 

@@ -3,6 +3,8 @@
 2026-08-05 PR 1b: .hidden default for start gating (R2); GameEndPresenter toggles it.
 2026-08-05 PR 2 (U1/U2): result overlay — absolute full-panel, later sibling of
 screen-container so it renders on top of the dark game panel.
+2026-08-06 PR S3b (H1/H3, D6): .hud-root top bar + .hud-label — readable strip
+over the map; picking-mode Ignore is set in the UXML (parent-skip, D6).
 */
 .screen-container {
     flex-grow: 1;
@@ -12,6 +14,24 @@ screen-container so it renders on top of the dark game panel.
 
 .hidden {
     display: none;
+}
+
+.hud-root {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 8px 0;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+.hud-label {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: white;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
 }
 
 .game-label {

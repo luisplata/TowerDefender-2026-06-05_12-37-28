@@ -6,10 +6,19 @@
 PlacementClickCatcher registers PointerDownEvent on it. NO PhysicsRaycaster:
 UI Toolkit native events + Mouse.current (100% New Input System). The overlay
 covers the container on terminal states, blocking placement visually (P6).
+2026-08-06 PR S3b (H1/H2/H3, D5/D6): hud-root (picking-mode Ignore) as CHILD of
+screen-container — gating free (born hidden with it, revealed on Running) and
+placement clicks pass through to screen-container (H3). result-overlay stays the
+LAST root child so the terminal overlay paints on top (U2 preserved).
 -->
 <ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
     <ui:Style src="Game.uss" />
     <ui:VisualElement name="screen-container" class="screen-container hidden">
+        <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+            <ui:Label name="MoneyLabel" class="hud-label" text="Gold: 0" />
+            <ui:Label name="TimeLabel" class="hud-label" text="Time: 0 s" />
+            <ui:Label name="HealthLabel" class="hud-label" text="Health: 0/0" />
+        </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="result-overlay" class="result-overlay hidden">
         <ui:Label name="ResultLabel" text="" class="result-label" />
