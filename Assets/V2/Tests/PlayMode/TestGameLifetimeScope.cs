@@ -17,6 +17,7 @@ namespace TowerDefender.Tests.PlayMode
     {
         public static ISceneNavigation NavigationOverride { get; set; }
         public static float? WinTimeSecondsOverride { get; set; }
+        public static float? StartMoneyOverride { get; set; }
         public static TowerConfig TowerConfigOverride { get; set; }
         public static GameObject Tower2DPrefabOverride { get; set; }
 
@@ -34,14 +35,12 @@ namespace TowerDefender.Tests.PlayMode
 
         protected override void ConfigureGameLoopSettings(IContainerBuilder builder)
         {
-            if (WinTimeSecondsOverride.HasValue)
-            {
-                builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = WinTimeSecondsOverride.Value });
-            }
-            else
-            {
-                base.ConfigureGameLoopSettings(builder);
-            }
+            // WinTimeSeconds defaults to 60 (base) unless overridden; StartMoney
+            // keeps the GameLoopSettings default (50) unless a test pins it (the
+            // insufficient-funds E2E needs a 0 baseline).
+            var settings = new GameLoopSettings { WinTimeSeconds = WinTimeSecondsOverride ?? 60f };
+            if (StartMoneyOverride.HasValue) settings.StartMoney = StartMoneyOverride.Value;
+            builder.RegisterInstance(settings);
         }
 
         protected override void ConfigureTowerConfig(IContainerBuilder builder)

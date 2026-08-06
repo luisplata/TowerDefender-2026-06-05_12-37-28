@@ -167,7 +167,7 @@ namespace TowerDefender.Tests
         private (GameObject go, EnemyMediator2D enemy, GameLoopUseCase loop) CreateEnemyAt(Vector2 position)
         {
             var loop = new GameLoopUseCase(
-                new GameLoopSettings { WinTimeSeconds = 60f },
+                new GameLoopSettings { WinTimeSeconds = 60f, StartMoney = 0f }, // zero baseline: kill-chain reward assertions
                 new FakeTimeService(),
                 new FakeSceneNavigation());
             loop.NotifyConfigurationComplete(); // Loading -> Running (realistic loop state)

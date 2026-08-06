@@ -184,7 +184,7 @@ namespace TowerDefender.Tests
             config.Damage = 3f; // lethal for maxHealth 3
             var tower = CreateTowerAt(Vector2.zero, config: config);
             var loop = new GameLoopUseCase(
-                new GameLoopSettings { WinTimeSeconds = 60f },
+                new GameLoopSettings { WinTimeSeconds = 60f, StartMoney = 0f }, // zero baseline: chain lands exactly +10
                 new FakeTimeService(),
                 new FakeSceneNavigation());
             loop.NotifyConfigurationComplete();

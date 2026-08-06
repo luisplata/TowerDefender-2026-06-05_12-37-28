@@ -20,9 +20,10 @@ namespace TowerDefender.Tests.PlayMode
 {
     /// <summary>
     /// Slice 5 PlayMode E2E (spec E2, design D9): the complete tower economy
-    /// chain against the REAL Game.unity runtime — earn (kill → +10) → spend
-    /// (PlaceAt → cost 10) → place → tower fires → bullet homes → enemy dies →
-    /// money returns. Also: insufficient funds block placement, path cells spend
+    /// chain against the REAL Game.unity runtime — a fresh scope starts funded
+    /// (StartMoney 50, economy hotfix) → earn (kill → +10) → spend (PlaceAt →
+    /// cost 10) → place → tower fires → bullet homes → enemy dies → money
+    /// returns. Also: insufficient funds block placement, path cells spend
     /// nothing, and terminal states reject placement (P6). Deterministic: the
     /// test stops the real spawner and clears walking enemies so the only actors
     /// are the ones the test owns; enemies are created stationary (Configure(null))
@@ -35,6 +36,7 @@ namespace TowerDefender.Tests.PlayMode
         private const string GameSceneName = "Game";
         private const string MenuSceneName = "MainMenu";
         private const float TowerCost = 10f;
+        private const float StartMoney = 50f; // GameLoopSettings default (economy hotfix)
         private const float TowerRange = 5f;
         private const float WinTimeSeconds = 30f; // ≫ chain time (~2s) — the loop must stay Running
         private const float TimeoutSeconds = 20f;
@@ -56,25 +58,39 @@ namespace TowerDefender.Tests.PlayMode
             Assert.AreEqual(GameState.Running, gameState.CurrentState, "bootstrapper must reach Running");
             yield return ClearWorldEnemies(container); // stop spawner + remove any walking enemy
 
+            // 0. START FUNDED — the economy hotfix: a fresh real scope boots with
+            // the configured StartMoney (50), so the first tower is affordable
+            // (the deadlock fix this E2E protects).
+            Assert.AreEqual(StartMoney, gameState.Money,
+                "a fresh real scope must start funded with StartMoney (50)");
+
             // 1. EARN — a lethal hit on a wired enemy reports the reward to the real loop
             var earner = CreateStationaryEnemy(resolver, new Vector2(1f, 1f));
             earner.TakeDamage(earner.CurrentHealth + 1f); // lethal → Died → NotifyEnemyKilled(10)
-            yield return WaitUntilTrue(() => gameState.Money >= TowerCost, TimeoutSeconds);
-            Assert.AreEqual(TowerCost, gameState.Money, "a kill must earn the 10 reward in the real ledger");
+            yield return WaitUntilTrue(() => gameState.Money >= StartMoney + TowerCost, TimeoutSeconds);
+            Assert.AreEqual(StartMoney + TowerCost, gameState.Money,
+                "a kill must add the 10 reward on top of the starting balance");
 
-            // 2. SPEND + PLACE — the cost-10 tower on a valid in-range cell drains Money to 0
+            // 2. SPEND + PLACE — the cost-10 tower on a valid in-range cell drains
+            //    Money back to the starting balance
             var target = CreateStationaryEnemy(resolver, new Vector2(20f, 20f)); // in tower range
             var spot = FindTowerSpot(mapQuery, validator, target.transform.position, TowerRange);
             bool placed = service.PlaceAt(spot);
             Assert.IsTrue(placed, "a funded valid placement must succeed (E2)");
-            Assert.AreEqual(0f, gameState.Money, "placing the cost-10 tower must leave Money 0 (E2)");
+            Assert.AreEqual(StartMoney, gameState.Money,
+                "placing the cost-10 tower must spend 10 of the starting balance (E2)");
             Assert.IsNotNull(Object.FindFirstObjectByType<TowerMediator2D>(),
                 "the placed tower must be in the scene");
 
             // 3. FULL CHAIN — the tower fires a bullet that homes to the enemy, kills it,
-            //    and the reward returns to the ledger (earn → spend → place → fire → kill → money)
-            yield return WaitUntilTrue(() => gameState.Money >= TowerCost, TimeoutSeconds);
-            Assert.AreEqual(TowerCost, gameState.Money,
+            //    and the reward returns to the ledger (earn → spend → place → fire → kill → money).
+            //    Wait on BOTH the money AND the target's destruction: the +10 reward
+            //    lands synchronously during the bullet's Update, but the enemy's
+            //    Destroy() is deferred to end of frame — asserting on the money alone
+            //    would race the destroy flush (target still alive that frame).
+            yield return WaitUntilTrue(
+                () => gameState.Money >= StartMoney + TowerCost && target == null, TimeoutSeconds);
+            Assert.AreEqual(StartMoney + TowerCost, gameState.Money,
                 "the tower kill must complete the chain and return the 10 reward");
             Assert.IsTrue(target == null, "the tower's bullet must destroy the in-range enemy");
         }
@@ -83,7 +99,10 @@ namespace TowerDefender.Tests.PlayMode
         public IEnumerator PlaceAt_InsufficientFunds_BlocksPlacement_AndLeavesMoneyIntact() // E2 (5.4)
         {
             var ctx = new TestScopeContext();
-            yield return SetupSceneWithTestScope(ctx);
+            // Pin StartMoney to 0 for THIS test: the default 50 would fund the
+            // cost-10 tower, making the insufficient-funds path unreachable. The
+            // 0 baseline is exactly what the pre-hotfix game shipped with.
+            yield return SetupSceneWithTestScope(ctx, startMoney: 0f);
             var container = ctx.Scope.Container;
             var gameState = container.Resolve<IGameState>();
             var mapQuery = container.Resolve<IMapQuery>();
@@ -94,7 +113,7 @@ namespace TowerDefender.Tests.PlayMode
             Assert.AreEqual(GameState.Running, gameState.CurrentState, "bootstrapper must reach Running");
             yield return ClearWorldEnemies(container);
 
-            Assert.AreEqual(0f, gameState.Money, "a fresh scope must start with zero money");
+            Assert.AreEqual(0f, gameState.Money, "the StartMoney=0 override must produce a zero balance");
             var spot = FindTowerSpot(mapQuery, validator, new Vector2(20f, 20f), TowerRange);
 
             bool placed = service.PlaceAt(spot);
@@ -115,23 +134,21 @@ namespace TowerDefender.Tests.PlayMode
             var mapQuery = container.Resolve<IMapQuery>();
             var validator = container.Resolve<PlacementValidator>();
             var service = container.Resolve<TowerPlacementService>();
-            var resolver = container.Resolve<IObjectResolver>();
 
             yield return WaitUntilTrue(() => gameState.CurrentState == GameState.Running, TimeoutSeconds);
             Assert.AreEqual(GameState.Running, gameState.CurrentState, "bootstrapper must reach Running");
             yield return ClearWorldEnemies(container);
 
-            // earn 10 so a spend WOULD be possible — proving the path rejection spends nothing
-            var earner = CreateStationaryEnemy(resolver, new Vector2(1f, 1f));
-            earner.TakeDamage(earner.CurrentHealth + 1f);
-            yield return WaitUntilTrue(() => gameState.Money >= TowerCost, TimeoutSeconds);
-            Assert.AreEqual(TowerCost, gameState.Money, "seed money must be earned first");
+            // The starting balance (50) already funds a cost-10 spend — proving
+            // that an invalid placement spends nothing of the starting money.
+            Assert.AreEqual(StartMoney, gameState.Money,
+                "the fresh scope must start funded (StartMoney 50)");
 
             // E2 — a path cell is rejected AFTER validation, so nothing is spent
             var pathCenter = FindPathCellCenter(mapQuery);
             bool placedOnPath = service.PlaceAt(pathCenter);
             Assert.IsFalse(placedOnPath, "E2: path cells must be rejected by the validator");
-            Assert.AreEqual(TowerCost, gameState.Money, "E2: an invalid placement must spend nothing");
+            Assert.AreEqual(StartMoney, gameState.Money, "E2: an invalid placement must spend nothing");
             Assert.IsNull(Object.FindFirstObjectByType<TowerMediator2D>(),
                 "E2: no tower may be instantiated on a path cell");
 
@@ -147,7 +164,7 @@ namespace TowerDefender.Tests.PlayMode
             var validSpot = FindTowerSpot(mapQuery, validator, new Vector2(20f, 20f), TowerRange);
             bool placedAtTerminal = service.PlaceAt(validSpot);
             Assert.IsFalse(placedAtTerminal, "P6: terminal states must reject placement");
-            Assert.AreEqual(TowerCost, gameState.Money, "P6: the state gate must run before any spend");
+            Assert.AreEqual(StartMoney, gameState.Money, "P6: the state gate must run before any spend");
             Assert.IsNull(Object.FindFirstObjectByType<TowerMediator2D>(),
                 "P6: no tower may be placed in a terminal state");
         }
@@ -158,6 +175,7 @@ namespace TowerDefender.Tests.PlayMode
             // Clean static state + global speed; return to a neutral scene.
             TestGameLifetimeScope.NavigationOverride = null;
             TestGameLifetimeScope.WinTimeSecondsOverride = null;
+            TestGameLifetimeScope.StartMoneyOverride = null;
             TestGameLifetimeScope.TowerConfigOverride = null;
             TestGameLifetimeScope.Tower2DPrefabOverride = null;
             Time.timeScale = 1f;
@@ -166,7 +184,7 @@ namespace TowerDefender.Tests.PlayMode
 
         // === helpers ===
 
-        private static IEnumerator SetupSceneWithTestScope(TestScopeContext context)
+        private static IEnumerator SetupSceneWithTestScope(TestScopeContext context, float? startMoney = null)
         {
             SceneManager.LoadScene(GameSceneName);
             yield return null;
@@ -186,6 +204,7 @@ namespace TowerDefender.Tests.PlayMode
             var fake = new FakeSceneNavigation();
             TestGameLifetimeScope.NavigationOverride = fake;
             TestGameLifetimeScope.WinTimeSecondsOverride = WinTimeSeconds;
+            TestGameLifetimeScope.StartMoneyOverride = startMoney; // null → default 50
             TestGameLifetimeScope.TowerConfigOverride = towerConfig;
             // The production scope's serialized Tower2D prefab: a test scope is
             // AddComponent'd, so its own serialized fields are empty — supply the

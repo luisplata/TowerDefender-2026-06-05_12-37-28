@@ -9,8 +9,9 @@ namespace TowerDefender.Tests
     /// EditMode tests for the pure game-loop core (PR 1a).
     /// Covers R1 (state machine Loading→Running→Won/Lost), R3 (parametric
     /// survival timer), R4 (LOSE on castle HP 0), R5 (single timeScale
-    /// authority) and money accumulation — all with a deterministic
-    /// FakeTimeService, no scene and no real-time waits.
+    /// authority), money accumulation and the parametric starting balance
+    /// (StartMoney hotfix) — all with a deterministic FakeTimeService, no
+    /// scene and no real-time waits.
     /// </summary>
     public class GameLoopUseCaseTests
     {
@@ -24,13 +25,46 @@ namespace TowerDefender.Tests
         {
             _time = new FakeTimeService { DeltaTime = 0f };
             _navigation = new FakeSceneNavigation();
-            _loop = new GameLoopUseCase(new GameLoopSettings { WinTimeSeconds = WinTime }, _time, _navigation);
+            // StartMoney = 0 keeps every ledger/state test on the pre-hotfix
+            // zero baseline (their arithmetic is approval-stable); the default
+            // StartMoney (50) and its parametricity are covered by the
+            // dedicated Boot_* tests below.
+            _loop = new GameLoopUseCase(
+                new GameLoopSettings { WinTimeSeconds = WinTime, StartMoney = 0f },
+                _time, _navigation);
         }
 
         [Test]
         public void Boot_ExposesLoadingState() // R1: fresh loop starts Loading
         {
             Assert.That(_loop.CurrentState, Is.EqualTo(GameState.Loading));
+        }
+
+        [Test]
+        public void Boot_StartsWithDefaultStartMoney_50() // hotfix: economy deadlock fix
+        {
+            // A fresh loop with DEFAULT settings must report the parametric
+            // starting balance (50) BEFORE any kill — this is the deadlock fix:
+            // the player can afford the first cost-10 tower immediately.
+            var fresh = new GameLoopUseCase(
+                new GameLoopSettings { WinTimeSeconds = WinTime },
+                new FakeTimeService(),
+                new FakeSceneNavigation());
+
+            Assert.That(fresh.Money, Is.EqualTo(50f),
+                "a fresh loop must start funded with the default StartMoney (50)");
+        }
+
+        [Test]
+        public void Boot_StartMoneyIsParametric_NotHardcoded() // triangulation: custom value wins
+        {
+            var fresh = new GameLoopUseCase(
+                new GameLoopSettings { WinTimeSeconds = WinTime, StartMoney = 100f },
+                new FakeTimeService(),
+                new FakeSceneNavigation());
+
+            Assert.That(fresh.Money, Is.EqualTo(100f),
+                "StartMoney must come from settings, not a hardcoded constant");
         }
 
         [Test]

@@ -24,6 +24,7 @@ namespace TowerDefender.Application.UseCases
             ISceneNavigation sceneNavigation)
         {
             _winTimeSeconds = settings.WinTimeSeconds;
+            _money = settings.StartMoney; // hotfix: parametric starting balance (default 50)
             _timeService = timeService;
             _sceneNavigation = sceneNavigation;
         }

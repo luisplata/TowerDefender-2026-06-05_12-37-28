@@ -124,10 +124,11 @@ namespace TowerDefender.Infrastructure.DI
         /// <summary>
         /// Configures the survival timer (Q2: 60s default). Override in a test
         /// scope subclass to shorten winTimeSeconds so a WIN is reachable in-test.
+        /// StartMoney (default 50) funds the first towers — economy hotfix.
         /// </summary>
         protected virtual void ConfigureGameLoopSettings(IContainerBuilder builder)
         {
-            builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = 60f });
+            builder.RegisterInstance(new GameLoopSettings { WinTimeSeconds = 60f, StartMoney = 50f });
         }
 
         /// <summary>

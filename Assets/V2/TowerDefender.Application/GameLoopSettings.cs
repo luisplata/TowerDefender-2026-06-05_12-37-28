@@ -8,5 +8,13 @@ namespace TowerDefender.Application
     public sealed class GameLoopSettings
     {
         public float WinTimeSeconds = 60f;
+
+        /// <summary>
+        /// Starting money balance for a fresh game (economy hotfix). The tower
+        /// economy deadlocked because the game booted with 0 and towers cost 10
+        /// with money earned only by tower kills — impossible to place the first
+        /// tower. Default 50 so the player can afford the first towers.
+        /// </summary>
+        public float StartMoney = 50f;
     }
 }
