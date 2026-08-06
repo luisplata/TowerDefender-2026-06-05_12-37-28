@@ -313,6 +313,7 @@ namespace TowerDefender.Tests
                 LastReward = reward;
             }
             public void ExitToMenu() { }
+            public bool TrySpendMoney(float cost) => false; // mediators never spend (E1 compile constraint)
         }
     }
 }

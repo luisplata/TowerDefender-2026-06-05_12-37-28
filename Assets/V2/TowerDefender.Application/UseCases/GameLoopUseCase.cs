@@ -64,6 +64,14 @@ namespace TowerDefender.Application.UseCases
             _sceneNavigation.GoToMainMenu();
         }
 
+        public bool TrySpendMoney(float cost) // E1 (5.2, D9): spend completes the economy contract
+        {
+            if (cost < 0f || _money < cost) return false; // invalid or short balance → no-op
+            _money -= cost;                                // deduct; never negative (guarded above)
+            MoneyChanged?.Invoke(_money);
+            return true;
+        }
+
         // -- loop driver (called by GameLoopService.Tick in PR 1b) --
 
         public void Tick()

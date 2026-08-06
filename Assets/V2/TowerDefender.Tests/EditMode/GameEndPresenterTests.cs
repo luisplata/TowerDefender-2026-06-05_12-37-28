@@ -155,6 +155,7 @@ namespace TowerDefender.Tests
             public void NotifyCastleDestroyed() { }
             public void NotifyEnemyKilled(float reward) { }
             public void ExitToMenu() => ExitToMenuCalls++;
+            public bool TrySpendMoney(float cost) => false; // presenter never spends (E1 compile constraint)
         }
 
         /// <summary>Invokes the Button's 'clicked' handlers directly (pointer-free).</summary>

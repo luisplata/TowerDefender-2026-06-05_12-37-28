@@ -107,6 +107,65 @@ namespace TowerDefender.Tests
         }
 
         [Test]
+        public void TrySpendMoney_SufficientFunds_DeductsCost_AndFiresMoneyChanged() // E1 (5.1)
+        {
+            _loop.NotifyEnemyKilled(20f); // seed the ledger (R7 money path)
+            var lastMoney = -1f;
+            _loop.MoneyChanged += value => lastMoney = value;
+
+            bool spent = _loop.TrySpendMoney(15f);
+
+            Assert.That(spent, Is.True, "E1: funds suffice -> spend must succeed");
+            Assert.That(_loop.Money, Is.EqualTo(5f), "E1: Money must be reduced by the cost (20 - 15)");
+            Assert.That(lastMoney, Is.EqualTo(5f), "E1: MoneyChanged must fire with the new balance");
+        }
+
+        [Test]
+        public void TrySpendMoney_InsufficientFunds_ReturnsFalse_LeavesMoneyAndFiresNoEvent() // E1 (5.1)
+        {
+            _loop.NotifyEnemyKilled(10f);
+            var moneyChangedFired = false;
+            _loop.MoneyChanged += _ => moneyChangedFired = true;
+
+            bool spent = _loop.TrySpendMoney(15f);
+
+            Assert.That(spent, Is.False, "E1: funds insufficient -> spend must fail");
+            Assert.That(_loop.Money, Is.EqualTo(10f), "E1: Money must stay unchanged on rejection");
+            Assert.That(moneyChangedFired, Is.False, "E1: no MoneyChanged on rejection");
+        }
+
+        [Test]
+        public void TrySpendMoney_ZeroBalance_ReturnsFalse() // E1 (5.1): never negative
+        {
+            bool spent = _loop.TrySpendMoney(10f);
+
+            Assert.That(spent, Is.False, "E1: zero balance cannot spend");
+            Assert.That(_loop.Money, Is.EqualTo(0f), "E1: Money must never go negative");
+        }
+
+        [Test]
+        public void TrySpendMoney_ExactBalance_SucceedsAndLeavesZero() // E1 triangulation: cost == balance
+        {
+            _loop.NotifyEnemyKilled(10f);
+
+            bool spent = _loop.TrySpendMoney(10f);
+
+            Assert.That(spent, Is.True, "E1: spending exactly the balance must succeed");
+            Assert.That(_loop.Money, Is.EqualTo(0f), "E1: exact spend must leave zero, never negative");
+        }
+
+        [Test]
+        public void TrySpendMoney_NegativeCost_ReturnsFalse_LeavesMoney() // E1 triangulation: guard cost < 0
+        {
+            _loop.NotifyEnemyKilled(20f);
+
+            bool spent = _loop.TrySpendMoney(-5f);
+
+            Assert.That(spent, Is.False, "E1: a negative cost is invalid and must be rejected");
+            Assert.That(_loop.Money, Is.EqualTo(20f), "E1: invalid cost must not touch the balance");
+        }
+
+        [Test]
         public void TerminalState_IgnoresFurtherTransitions() // state machine lock (triangulation)
         {
             _loop.NotifyConfigurationComplete();
